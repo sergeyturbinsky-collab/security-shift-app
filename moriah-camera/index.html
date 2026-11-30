@@ -81,19 +81,25 @@
     padding:10px 18px;border-radius:12px;font-size:15px;z-index:90;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90%;text-align:center}
   #toast.on{opacity:1}
 
-  /* מסך חובה: התקנה כאפליקציה */
-  #gate{position:fixed;inset:0;z-index:100;display:none;flex-direction:column;align-items:center;justify-content:center;
-    text-align:center;padding:calc(env(safe-area-inset-top) + 24px) 24px calc(env(safe-area-inset-bottom) + 24px);overflow:auto;
-    background:linear-gradient(160deg,var(--blue),var(--blue2));color:#fff}
-  #gate.on{display:flex}
-  #gate img{width:96px;height:96px;border-radius:22px;box-shadow:0 6px 20px rgba(0,0,0,.3);margin-bottom:16px}
-  #gate h2{margin:0 0 8px;font-size:24px}
-  #gate .sub{margin:0 0 18px;font-size:16px;opacity:.92;line-height:1.6;max-width:420px}
-  #gateBtn{width:100%;max-width:420px;border:0;border-radius:14px;background:#fff;color:var(--blue);font-size:19px;font-weight:800;
-    padding:16px;margin-bottom:14px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.25)}
-  #gateSteps{background:rgba(255,255,255,.13);border-radius:16px;padding:16px;font-size:16px;line-height:1.9;max-width:420px;width:100%;text-align:right}
-  .kbd{display:inline-block;background:rgba(255,255,255,.24);border-radius:6px;padding:0 7px;font-weight:700}
-  #gate .privacy{font-size:13px;opacity:.85;margin:18px 0 0;max-width:420px;line-height:1.5}
+  /* מסך התקנה – כמו ב"איזור אישי": חובה בטלפון, במחשב בלי שינוי */
+  #gate{position:fixed;inset:0;z-index:100;display:none;overflow:auto;background:var(--light);
+    padding:calc(env(safe-area-inset-top) + 14px) 14px calc(env(safe-area-inset-bottom) + 24px)}
+  #gate.on{display:block}
+  .g-card{background:#fff;border-radius:14px;padding:14px 16px;margin:0 auto 12px;max-width:520px;box-shadow:0 1px 6px rgba(0,0,0,.08)}
+  .g-card h2{margin:0;font-size:21px;color:var(--blue)}
+  .g-main{border:2px solid #0c3a6e}
+  .g-main h3{margin:0 0 8px;font-size:18px}
+  .g-main p{line-height:1.6;margin:0 0 10px}
+  .g-main ol{padding-inline-start:20px;line-height:2;margin:0 0 10px}
+  .g-muted{color:var(--muted);font-size:.85em}
+  .g-err{color:var(--red);font-weight:700}
+  .g-btn{border:0;border-radius:12px;padding:12px 20px;font-size:16px;font-weight:700;cursor:pointer;background:var(--green);color:#fff}
+  .g-btn.big{font-size:1.15em;padding:13px 24px}
+  .g-btn.sec{background:#e4ebf5;color:var(--text)}
+  .g-step{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid #e3e8ef}
+  .g-step span{background:#0c3a6e;color:#fff;border-radius:50%;min-width:26px;height:26px;display:inline-flex;align-items:center;justify-content:center;font-weight:800}
+  .g-step div{line-height:1.6}
+  .g-priv{font-weight:800;margin-top:14px!important}
   .privacy-main{text-align:center;color:var(--muted);font-size:13px;line-height:1.5;margin:22px 8px 0}
 </style>
 </head>
@@ -109,7 +115,7 @@
   <div class="info"><span id="countInfo"></span><span id="uploadInfo"></span></div>
   <div id="grid"></div>
   <div id="empty">עדיין אין תמונות. לחץ "צלם" כשאתה מגיע לנקודה.</div>
-  <p class="privacy-main">🔒 האפליקציה לא אוספת פרטים אישיים ולא מיקום. נשמרות רק התמונות ושעת הצילום.</p>
+  <p class="privacy-main">🔒 המערכת לא אוספת פרטים אישיים או מיקום</p>
 </main>
 
 <footer>
@@ -144,12 +150,14 @@
 </div>
 
 <div id="gate">
-  <img src="icon-192.png" alt="">
-  <h2>פרוייקט מוריה</h2>
-  <p class="sub">כדי להשתמש צריך להתקין את האפליקציה במסך הבית.<br>ההתקנה חד-פעמית ולוקחת כמה שניות.</p>
-  <button id="gateBtn" hidden>📲 התקן את האפליקציה</button>
-  <div id="gateSteps"></div>
-  <p class="privacy">🔒 האפליקציה לא אוספת פרטים אישיים ולא מיקום. נשמרות רק התמונות ושעת הצילום.</p>
+  <div class="g-card"><h2>פרוייקט מוריה</h2></div>
+  <div class="g-card g-main">
+    <h3>📲 קודם מתקינים את האפליקציה</h3>
+    <p>השימוש מ<span id="gDev">הטלפון</span> הוא רק דרך האפליקציה <b>"פרוייקט מוריה"</b> המותקנת במסך הבית.</p>
+    <div id="gateBody"></div>
+    <p id="gateMsg" class="g-err" hidden></p>
+    <p class="g-priv">🔒 המערכת לא אוספת פרטים אישיים או מיקום</p>
+  </div>
 </div>
 
 <div id="toast"></div>
@@ -348,7 +356,7 @@ function rid(){
 let stream = null, facing = 'environment', busy = false;
 
 async function openCamera(){
-  if (!isStandalone()) return renderGate();
+  if (needsGate()) return renderGate();
   $('cam').hidden = false;
   $('camError').hidden = true;
   history.pushState({ cam: 1 }, '');
@@ -610,44 +618,103 @@ $('shutter').onclick = capture;
 $('camFlip').onclick = () => { facing = facing === 'environment' ? 'user' : 'environment'; startStream(); };
 $('lastThumb').onclick = () => { const l = visible(); if (l.length) openViewer(l[l.length - 1]); };
 
-/* ===================== חובה להתקין כאפליקציה ===================== */
-// בדפדפן רגיל האפליקציה חסומה ומוצג רק מסך התקנה. עובדת רק כשנפתחת מהאייקון במסך הבית.
+/* ===================== התקנה כאפליקציה – כמו ב"איזור אישי" =====================
+   בטלפון (אנדרואיד / אייפון) שלא נפתח מהאפליקציה המותקנת – במקום האפליקציה מופיע מסך ההתקנה.
+   אנדרואיד: לחצן התקנה (חלון ההתקנה של כרום), או הסבר ידני + "התקנתי — המשך" כשכרום לא מציע להתקין שוב.
+   אייפון: רק מהאייקון במסך הבית – הסבר צעד-צעד (ספארי ← שיתוף ← הוסף למסך הבית). במחשב – בלי שינוי. */
+const UA = navigator.userAgent;
 const isStandalone = () => ['standalone', 'fullscreen', 'minimal-ui']
   .some(m => matchMedia(`(display-mode: ${m})`).matches) || navigator.standalone === true;
-const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-const isInAppBrowser = /FBAN|FBAV|Instagram|WhatsApp|Line\/|; wv\)/i.test(navigator.userAgent);
-let installEvt = null, installedNow = false;
+const isIPad = () => /ipad/i.test(UA) || (/Macintosh/i.test(UA) && navigator.maxTouchPoints > 1);
+const isIOS = () => /iphone|ipad|ipod/i.test(UA) || isIPad();
+const isAndroid = () => /android/i.test(UA);
+const isInAppBrowser = () => /; wv\)|FBAN|FBAV|Instagram|Line\/|WhatsApp|Telegram/i.test(UA);
+const iosNotSafari = () => /CriOS|FxiOS|EdgiOS|OPiOS|GSA\/|FBAN|FBAV|Instagram|WhatsApp/i.test(UA);
+const INSTALLED_KEY = 'moriah_app_installed';
+const appInstalledFlag = () => { try { return !!localStorage.getItem(INSTALLED_KEY); } catch (e) { return false; } };
+const setInstalledFlag = () => { try { localStorage.setItem(INSTALLED_KEY, String(Date.now())); } catch (e) {} };
+const IG = { bip: null, waited: false, timer: null, msg: null };
 
-function gateSteps(){
-  if (installedNow) return '✓ האפליקציה הותקנה.<br>סגור את הדפדפן ופתח את <b>פרוייקט מוריה</b> מהאייקון במסך הבית.';
-  if (isInAppBrowser) return 'הקישור נפתח בתוך אפליקציה אחרת (כמו וואטסאפ).<br>לחץ על <span class="kbd">⋮</span> או <span class="kbd">•••</span> ובחר <span class="kbd">פתח בדפדפן</span>' +
-    (isIOS ? ' (Safari)' : ' (Chrome)') + ', ואז התקן משם.';
-  if (isIOS) return '1. לחץ על כפתור השיתוף <span class="kbd">⬆︎</span> בתחתית Safari<br>2. בחר <span class="kbd">הוספה למסך הבית</span><br>3. לחץ <span class="kbd">הוסף</span> ופתח מהאייקון';
-  if (installEvt) return 'לחץ על הכפתור ואשר את ההתקנה.<br>אחר כך פתח את האפליקציה מהאייקון במסך הבית.';
-  return '1. לחץ על תפריט הדפדפן <span class="kbd">⋮</span><br>2. בחר <span class="kbd">התקנת אפליקציה</span> או <span class="kbd">הוספה למסך הבית</span><br>3. פתח מהאייקון במסך הבית<br><br>כבר התקנת? פתח מהאייקון במסך הבית.';
+function needsGate(){
+  if (isStandalone()) return false;
+  const ios = isIOS(), android = !ios && isAndroid();
+  if (!ios && !android) return false;            // מחשב – בלי שינוי
+  if (android && appInstalledFlag()) return false;
+  return true;
 }
+
+function iosInstallHtml(){
+  const shareIcon = '<svg width="20" height="24" viewBox="0 0 20 24" style="vertical-align:-5px" aria-hidden="true"><path d="M10 1v14M5 6l5-5 5 5" fill="none" stroke="#0a84ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 10H3v12h14V10h-3" fill="none" stroke="#0a84ff" stroke-width="2" stroke-linejoin="round"/></svg>';
+  const addIcon = '<svg width="22" height="22" viewBox="0 0 22 22" style="vertical-align:-5px" aria-hidden="true"><rect x="1.5" y="1.5" width="19" height="19" rx="5" fill="none" stroke="#333" stroke-width="1.8"/><path d="M11 6.5v9M6.5 11h9" stroke="#333" stroke-width="1.8" stroke-linecap="round"/></svg>';
+  const step = (n, html) => `<div class="g-step"><span>${n}</span><div>${html}</div></div>`;
+  const W = isIPad() ? 'אייפד' : 'אייפון';
+  if (iosNotSafari()) return `<p>ב${W} מתקינים את האפליקציה רק מ<b>ספארי</b>. הקישור נפתח עכשיו בדפדפן אחר (כרום / וואטסאפ וכו').</p>
+    ${step(1, 'לוחצים על <b>"העתקת הקישור"</b> כאן למטה')}${step(2, 'פותחים את <b>ספארי</b> ומדביקים את הקישור בשורת הכתובת')}${step(3, 'ממשיכים לפי ההוראות שיופיעו שם')}
+    <p style="margin-top:10px"><button class="g-btn" data-g="copy">📋 העתקת הקישור</button></p>`;
+  return `<p>ב${W} האפליקציה עובדת רק כשהיא מותקנת במסך הבית. זה לוקח חצי דקה:</p>
+    ${step(1, isIPad() ? `לוחצים על כפתור השיתוף ${shareIcon} <b>למעלה</b>, ליד שורת הכתובת של ספארי` : `לוחצים על כפתור השיתוף ${shareIcon} בתחתית המסך של ספארי`)}
+    ${step(2, `גוללים מעט למטה ובוחרים ${addIcon} <b>"הוסף למסך הבית"</b>`)}
+    ${step(3, 'לוחצים <b>"הוסף"</b> למעלה בצד')}
+    ${step(4, 'סוגרים את ספארי ופותחים את <b>"פרוייקט מוריה"</b> מהאייקון החדש במסך הבית')}
+    <p class="g-muted" style="margin-top:8px">אין "הוסף למסך הבית"? צריך לוודא שהקישור נפתח בספארי ולא מתוך וואטסאפ.</p>`;
+}
+
+function androidInstallBody(){
+  if (!IG.bip && !IG.waited && !IG.timer) IG.timer = setTimeout(() => { IG.waited = true; renderGate(); }, 2500);
+  if (isInAppBrowser()) return `<p>הקישור נפתח בתוך אפליקציה (וואטסאפ / פייסבוק וכו'), ומשם אי אפשר להתקין.</p>
+    <ol><li>לוחצים על <b>⋮</b> (שלוש הנקודות) למעלה</li><li>בוחרים <b>"פתח בכרום"</b> / <b>"פתיחה בדפדפן"</b></li><li>שם מופיע לחצן ההתקנה</li></ol>
+    <button class="g-btn sec" data-g="copy">📋 העתקת הקישור</button>`;
+  if (IG.bip) return `<p>כדי להשתמש באפליקציה מהטלפון צריך להתקין אותה. זה לוקח כמה שניות, והאייקון <b>"פרוייקט מוריה"</b> יופיע במסך הבית.</p>
+    <button class="g-btn big" data-g="install">📲 התקנת האפליקציה</button>
+    <p class="g-muted" style="margin-top:8px">כשהטלפון שואל — לבחור <b>"התקנה"</b>.</p>`;
+  if (!IG.waited) return '<p class="g-muted">בודק את הטלפון...</p>';
+  return `<p>כדי להשתמש באפליקציה מהטלפון צריך להוסיף אותה למסך הבית:</p>
+    <ol><li>לוחצים על <b>⋮</b> (שלוש הנקודות) למעלה בכרום</li><li>בוחרים <b>"התקנת אפליקציה"</b> או <b>"הוספה למסך הבית"</b></li><li>לוחצים <b>"התקנה"</b> / <b>"הוספה"</b></li></ol>
+    <p class="g-muted">האפליקציה כבר מותקנת? אפשר לפתוח אותה מהאייקון "פרוייקט מוריה" במסך הבית, או ללחוץ כאן:</p>
+    <button class="g-btn" data-g="done">✅ התקנתי — המשך</button>`;
+}
+
 function renderGate(){
   const g = $('gate');
-  if (isStandalone()) { g.classList.remove('on'); return; }
+  if (!needsGate()) { g.classList.remove('on'); return; }
   if (!$('cam').hidden) closeCamera(false);
+  $('gDev').textContent = isIPad() ? 'האייפד' : 'הטלפון';
+  $('gateBody').innerHTML = isIOS() ? iosInstallHtml() : androidInstallBody();
+  $('gateMsg').hidden = !IG.msg; $('gateMsg').textContent = IG.msg || '';
   g.classList.add('on');
-  $('gateBtn').hidden = !installEvt || installedNow;
-  $('gateSteps').innerHTML = gateSteps();
 }
-window.addEventListener('beforeinstallprompt', e => {     // אנדרואיד / מחשב (Chrome, Samsung, Edge)
-  e.preventDefault();
-  installEvt = e;
+
+async function installApp(){
+  const e = IG.bip; if (!e) return renderGate();
+  IG.msg = null;
+  try {
+    e.prompt();
+    const r = await e.userChoice;
+    if (r && r.outcome === 'accepted') { setInstalledFlag(); IG.bip = null; }
+    else IG.msg = 'ההתקנה בוטלה — כדי להמשיך צריך ללחוץ שוב ולבחור "התקנה".';
+  } catch (x) { IG.bip = null; IG.waited = true; }
   renderGate();
+}
+
+async function copyLink(){
+  const url = location.origin + location.pathname;
+  try { await navigator.clipboard.writeText(url); toast('הקישור הועתק'); }
+  catch (e) {
+    const t = document.createElement('textarea'); t.value = url; document.body.appendChild(t); t.select();
+    try { document.execCommand('copy'); toast('הקישור הועתק'); } catch (x) { toast(url, 6000); }
+    t.remove();
+  }
+}
+
+$('gate').addEventListener('click', e => {
+  const b = e.target.closest('[data-g]'); if (!b) return;
+  const a = b.dataset.g;
+  if (a === 'install') installApp();
+  else if (a === 'done') { setInstalledFlag(); renderGate(); }
+  else if (a === 'copy') copyLink();
 });
-$('gateBtn').onclick = async () => {
-  if (!installEvt) return;
-  installEvt.prompt();
-  const r = await installEvt.userChoice.catch(() => null);
-  installEvt = null;
-  if (r && r.outcome === 'accepted') installedNow = true;
-  renderGate();
-};
-window.addEventListener('appinstalled', () => { installedNow = true; installEvt = null; renderGate(); });
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); IG.bip = e; renderGate(); });
+window.addEventListener('appinstalled', () => { setInstalledFlag(); IG.bip = null; renderGate(); });
 matchMedia('(display-mode: standalone)').addEventListener?.('change', renderGate);
 
 if ('serviceWorker' in navigator) {
