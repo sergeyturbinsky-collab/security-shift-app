@@ -436,21 +436,21 @@ function drawStamp(ctx, w, h, t){
     { text: t.verified ? '✓ זמן מאומת מול שרת' : '⚠ שעון טלפון – לא מאומת', font: font(30),
       dir: 'rtl', color: t.verified ? '#6dff9e' : '#ffcc4d', gap: 46 },
   ];
-  const inner = 26 * s;
-  let maxW = 0;
-  for (const l of lines) { ctx.font = l.font; maxW = Math.max(maxW, ctx.measureText(l.text).width); }
-  const boxW = maxW + 2 * inner;
-  const boxH = (24 + 80 + 56 + 46 + 24) * s;
-  const bx = w - pad - boxW, by = h - pad - boxH;
-  ctx.fillStyle = 'rgba(0,0,0,0.6)';
-  roundRectPath(ctx, bx, by, boxW, boxH, 20 * s); ctx.fill();
-  ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = 4 * s;
+  // בלי רקע: טקסט עם קו מתאר כהה וצל, כדי שיהיה קריא גם על רקע בהיר
+  const x = w - pad;
+  let y = h - pad - (80 + 56 + 46) * s - 6 * s;
   ctx.textAlign = 'right';
-  let y = by + 24 * s;
+  ctx.lineJoin = 'round';
   for (const l of lines) {
     y += l.gap * s;
-    ctx.font = l.font; ctx.direction = l.dir; ctx.fillStyle = l.color;
-    ctx.fillText(l.text, w - pad - inner, y);
+    ctx.font = l.font; ctx.direction = l.dir;
+    ctx.shadowColor = 'rgba(0,0,0,.55)'; ctx.shadowBlur = 8 * s;
+    ctx.lineWidth = (l === lines[0] ? 9 : 6) * s;
+    ctx.strokeStyle = 'rgba(0,0,0,.8)';
+    ctx.strokeText(l.text, x, y);
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = l.color;
+    ctx.fillText(l.text, x, y);
   }
   ctx.restore();
 }
