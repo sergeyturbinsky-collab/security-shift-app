@@ -35,18 +35,22 @@
     padding:22px;box-shadow:0 4px 14px rgba(11,61,145,.35);cursor:pointer}
   .big:active{transform:scale(.98)}
   .info{display:flex;justify-content:space-between;margin:16px 2px 8px;color:var(--muted);font-size:14px}
-  #grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-  .th{position:relative;aspect-ratio:3/4;border-radius:10px;overflow:hidden;background:#cdd9ea;cursor:pointer}
-  .th img{width:100%;height:100%;object-fit:cover;display:block}
-  .th .t{position:absolute;bottom:0;left:0;right:0;background:rgba(0,0,0,.55);color:#fff;font-size:12px;
-    padding:3px 5px;direction:ltr;text-align:center;font-variant-numeric:tabular-nums}
-  .th .b{position:absolute;top:5px;left:5px;display:flex;gap:4px}
-  .th .b span{background:rgba(0,0,0,.6);color:#fff;border-radius:8px;font-size:11px;padding:2px 6px}
+  #grid{display:flex;flex-direction:column;gap:12px}
+  .pc{background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 1px 6px rgba(0,0,0,.08)}
+  .pc .ph{position:relative;background:#111;cursor:pointer}
+  .pc .ph img{width:100%;max-height:260px;object-fit:contain;display:block}
+  .pc .b{position:absolute;top:6px;right:6px;display:flex;gap:4px}
+  .pc .b span{background:rgba(0,0,0,.6);color:#fff;border-radius:8px;font-size:12px;padding:2px 7px}
+  .pc .cap{display:block;width:100%;border:0;border-top:1px solid #e3e8ef;padding:13px 14px;font-size:16px;
+    font-family:inherit;direction:rtl;outline:none;background:#fff;color:var(--text)}
+  .pc .cap:focus{background:#f3f8ff}
+  .pc .cap.missing{background:#fff3f3;box-shadow:inset 0 0 0 2px #f2b8b8}
   #empty{text-align:center;color:var(--muted);padding:30px 0;font-size:15px}
   footer{position:fixed;bottom:0;left:0;right:0;background:#fff;padding:12px 16px calc(env(safe-area-inset-bottom) + 12px);
     box-shadow:0 -2px 10px rgba(0,0,0,.12);display:flex;gap:10px}
   .send{flex:1;border:0;border-radius:14px;background:var(--green);color:#fff;font-size:18px;font-weight:700;padding:16px;cursor:pointer}
   .send:disabled{background:#a9cbb6}
+  .send.need{background:var(--orange)}
   .ghost{border:1px solid #c9d3e0;background:#fff;color:var(--text);border-radius:14px;padding:0 14px;font-size:15px;cursor:pointer}
 
   /* מצלמה */
@@ -81,19 +85,25 @@
     padding:10px 18px;border-radius:12px;font-size:15px;z-index:90;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90%;text-align:center}
   #toast.on{opacity:1}
 
-  /* מסך חובה: התקנה כאפליקציה */
-  #gate{position:fixed;inset:0;z-index:100;display:none;flex-direction:column;align-items:center;justify-content:center;
-    text-align:center;padding:calc(env(safe-area-inset-top) + 24px) 24px calc(env(safe-area-inset-bottom) + 24px);overflow:auto;
-    background:linear-gradient(160deg,var(--blue),var(--blue2));color:#fff}
-  #gate.on{display:flex}
-  #gate img{width:96px;height:96px;border-radius:22px;box-shadow:0 6px 20px rgba(0,0,0,.3);margin-bottom:16px}
-  #gate h2{margin:0 0 8px;font-size:24px}
-  #gate .sub{margin:0 0 18px;font-size:16px;opacity:.92;line-height:1.6;max-width:420px}
-  #gateBtn{width:100%;max-width:420px;border:0;border-radius:14px;background:#fff;color:var(--blue);font-size:19px;font-weight:800;
-    padding:16px;margin-bottom:14px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.25)}
-  #gateSteps{background:rgba(255,255,255,.13);border-radius:16px;padding:16px;font-size:16px;line-height:1.9;max-width:420px;width:100%;text-align:right}
-  .kbd{display:inline-block;background:rgba(255,255,255,.24);border-radius:6px;padding:0 7px;font-weight:700}
-  #gate .privacy{font-size:13px;opacity:.85;margin:18px 0 0;max-width:420px;line-height:1.5}
+  /* מסך התקנה – כמו ב"איזור אישי": חובה בטלפון, במחשב בלי שינוי */
+  #gate{position:fixed;inset:0;z-index:100;display:none;overflow:auto;background:var(--light);
+    padding:calc(env(safe-area-inset-top) + 14px) 14px calc(env(safe-area-inset-bottom) + 24px)}
+  #gate.on{display:block}
+  .g-card{background:#fff;border-radius:14px;padding:14px 16px;margin:0 auto 12px;max-width:520px;box-shadow:0 1px 6px rgba(0,0,0,.08)}
+  .g-card h2{margin:0;font-size:21px;color:var(--blue)}
+  .g-main{border:2px solid #0c3a6e}
+  .g-main h3{margin:0 0 8px;font-size:18px}
+  .g-main p{line-height:1.6;margin:0 0 10px}
+  .g-main ol{padding-inline-start:20px;line-height:2;margin:0 0 10px}
+  .g-muted{color:var(--muted);font-size:.85em}
+  .g-err{color:var(--red);font-weight:700}
+  .g-btn{border:0;border-radius:12px;padding:12px 20px;font-size:16px;font-weight:700;cursor:pointer;background:var(--green);color:#fff}
+  .g-btn.big{font-size:1.15em;padding:13px 24px}
+  .g-btn.sec{background:#e4ebf5;color:var(--text)}
+  .g-step{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid #e3e8ef}
+  .g-step span{background:#0c3a6e;color:#fff;border-radius:50%;min-width:26px;height:26px;display:inline-flex;align-items:center;justify-content:center;font-weight:800}
+  .g-step div{line-height:1.6}
+  .g-priv{font-weight:800;margin-top:14px!important}
   .privacy-main{text-align:center;color:var(--muted);font-size:13px;line-height:1.5;margin:22px 8px 0}
 </style>
 </head>
@@ -109,7 +119,7 @@
   <div class="info"><span id="countInfo"></span><span id="uploadInfo"></span></div>
   <div id="grid"></div>
   <div id="empty">עדיין אין תמונות. לחץ "צלם" כשאתה מגיע לנקודה.</div>
-  <p class="privacy-main">🔒 האפליקציה לא אוספת פרטים אישיים ולא מיקום. נשמרות רק התמונות ושעת הצילום.</p>
+  <p class="privacy-main">🔒 המערכת לא אוספת פרטים אישיים או מיקום</p>
 </main>
 
 <footer>
@@ -144,12 +154,14 @@
 </div>
 
 <div id="gate">
-  <img src="icon-192.png" alt="">
-  <h2>פרוייקט מוריה</h2>
-  <p class="sub">כדי להשתמש צריך להתקין את האפליקציה במסך הבית.<br>ההתקנה חד-פעמית ולוקחת כמה שניות.</p>
-  <button id="gateBtn" hidden>📲 התקן את האפליקציה</button>
-  <div id="gateSteps"></div>
-  <p class="privacy">🔒 האפליקציה לא אוספת פרטים אישיים ולא מיקום. נשמרות רק התמונות ושעת הצילום.</p>
+  <div class="g-card"><h2>פרוייקט מוריה</h2></div>
+  <div class="g-card g-main">
+    <h3>📲 קודם מתקינים את האפליקציה</h3>
+    <p>השימוש מ<span id="gDev">הטלפון</span> הוא רק דרך האפליקציה <b>"פרוייקט מוריה"</b> המותקנת במסך הבית.</p>
+    <div id="gateBody"></div>
+    <p id="gateMsg" class="g-err" hidden></p>
+    <p class="g-priv">🔒 המערכת לא אוספת פרטים אישיים או מיקום</p>
+  </div>
 </div>
 
 <div id="toast"></div>
@@ -295,43 +307,163 @@ function dbReq(mode, fn){
   });
 }
 const dbAll = () => dbReq('readonly', s => s.getAll());
-const dbPut = p => { const { url, ...rec } = p; return dbReq('readwrite', s => s.put(rec)); };
+const dbPut = p => { const { url, fUrl, fUrlFor, composing, ...rec } = p; return dbReq('readwrite', s => s.put(rec)); };
 const dbDel = id => dbReq('readwrite', s => s.delete(id));
 
 /* ===================== תמונות ===================== */
-// p = { id, capturedAt, verified, blob, uploaded, sent, removed }
+// p = { id, capturedAt, verified, blob, uploaded, sent, removed,
+//       caption, finalBlob, finalCaption, finalUploaded }
+// blob = הצילום עם החותמת. finalBlob = הצילום + פס טקסט מתחת (זה מה שנשלח לוואטסאפ ונשמר ב-Drive).
 // removed = הוסרה מהרשימה בטלפון. נשארת עד שנשמרת בארכיון ואז נמחקת מהטלפון.
 let photos = [];
 const visible = () => photos.filter(p => !p.removed).sort((a, b) => a.capturedAt - b.capturedAt);
 const thumbURL = p => p.url || (p.url = URL.createObjectURL(p.blob));
+const viewURL = p => {
+  if (!p.finalBlob) return thumbURL(p);
+  if (p.fUrlFor !== p.finalBlob) { if (p.fUrl) URL.revokeObjectURL(p.fUrl); p.fUrl = URL.createObjectURL(p.finalBlob); p.fUrlFor = p.finalBlob; }
+  return p.fUrl;
+};
 const fileNameOf = p => { const f = fmt(p.capturedAt); return `${f.iso}_${f.fileTime}.jpg`; };
+const capOf = p => (p.caption || '').trim();
+const finalReady = p => !!(capOf(p) && p.finalBlob && p.finalCaption === capOf(p));
+const archived = p => p.uploaded && (!p.finalCaption || p.finalUploaded === p.finalCaption);
+const cards = new Map();   // id -> אלמנט הכרטיס (כדי לא לאבד את ההקלדה כשהמסך מתעדכן)
+
+function cardFor(p){
+  let d = cards.get(p.id);
+  if (d) return d;
+  d = document.createElement('div');
+  d.className = 'pc';
+  d.innerHTML = `<div class="ph"><img alt=""><div class="b"></div></div>
+    <input class="cap" type="text" maxlength="150" enterkeyhint="done" placeholder="✍️ כתוב כאן מה רואים בתמונה (חובה)">`;
+  d.querySelector('img').src = thumbURL(p);
+  d.querySelector('.ph').onclick = () => openViewer(p);
+  const inp = d.querySelector('.cap');
+  inp.value = p.caption || '';
+  inp.addEventListener('input', () => { p.caption = inp.value; inp.classList.remove('missing'); scheduleCaption(p); updateSendBtn(); });
+  inp.addEventListener('blur', () => flushCaption(p));
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') inp.blur(); });
+  cards.set(p.id, d);
+  return d;
+}
 
 function render(){
   const list = visible();
   const grid = $('grid');
-  grid.innerHTML = '';
-  for (const p of list.slice().reverse()) {
-    const d = document.createElement('div');
-    d.className = 'th';
-    const f = fmt(p.capturedAt);
-    d.innerHTML = `<img alt=""><div class="b">${p.uploaded ? '<span>☁✓</span>' : '<span>⏳</span>'}${p.sent ? '<span>נשלח</span>' : ''}</div><div class="t">${f.time}</div>`;
-    d.querySelector('img').src = thumbURL(p);
-    d.onclick = () => openViewer(p);
-    grid.appendChild(d);
+  const want = list.slice().reverse().map(cardFor);
+  for (const [id, el] of cards) if (!list.some(p => p.id === id)) { el.remove(); cards.delete(id); }
+  want.forEach((el, i) => { if (grid.children[i] !== el) grid.insertBefore(el, grid.children[i] || null); });
+  for (const p of list) {
+    const el = cards.get(p.id);
+    el.querySelector('.b').innerHTML = (archived(p) ? '<span>☁✓</span>' : '<span>⏳</span>') + (p.sent ? '<span>נשלח</span>' : '');
   }
   $('empty').hidden = list.length > 0;
-  const unsent = list.filter(p => !p.sent).length;
   $('countInfo').textContent = list.length ? `${list.length} תמונות` : '';
-  const pending = photos.filter(p => !p.uploaded).length;
+  const pending = photos.filter(p => !archived(p)).length;
   $('uploadInfo').textContent = !CONFIG.SERVER_URL ? '' :
     pending ? `⏳ ${pending} ממתינות לשמירה בארכיון` : (photos.length ? '☁✓ הכל נשמר בארכיון' : '');
-  const btn = $('btnSend');
-  btn.disabled = list.length === 0;
-  btn.textContent = !list.length ? 'שלח לוואטסאפ'
-    : unsent ? `שלח לוואטסאפ (${unsent})` : `שלח שוב הכל (${list.length})`;
+  updateSendBtn();
   $('camCount').textContent = `${list.length} תמונות`;
   const last = list[list.length - 1];
   $('lastThumb').style.backgroundImage = last ? `url("${thumbURL(last)}")` : 'none';
+}
+
+function sendList(){
+  const all = visible(), unsent = all.filter(p => !p.sent);
+  return unsent.length ? unsent : all;
+}
+function updateSendBtn(){
+  const btn = $('btnSend'), all = visible(), list = sendList();
+  const missing = list.filter(p => !capOf(p)).length;
+  btn.disabled = all.length === 0;
+  btn.classList.toggle('need', missing > 0);
+  btn.textContent = !all.length ? 'שלח לוואטסאפ'
+    : missing ? `✍️ חסר טקסט ב-${missing} ${missing === 1 ? 'תמונה' : 'תמונות'}`
+    : list.some(p => !p.sent) ? `שלח לוואטסאפ (${list.length})` : `שלח שוב הכל (${list.length})`;
+}
+
+/* ---------- טקסט מתחת לתמונה: יוצרים גרסה סופית = צילום + פס לבן עם הטקסט ---------- */
+const capTimers = new Map();
+function scheduleCaption(p){
+  clearTimeout(capTimers.get(p.id));
+  capTimers.set(p.id, setTimeout(() => flushCaption(p), 500));
+}
+async function flushCaption(p){
+  clearTimeout(capTimers.get(p.id)); capTimers.delete(p.id);
+  await dbPut(p);
+  await ensureFinal(p);
+}
+async function ensureFinal(p){
+  const cap = capOf(p);
+  if (!cap) { if (p.finalBlob) { p.finalBlob = null; p.finalCaption = null; await dbPut(p); } return false; }
+  if (finalReady(p)) return true;
+  if (p.composing) return p.composing;
+  p.composing = (async () => {
+    try {
+      const want = cap;
+      const blob = await composeFinal(p.blob, want);
+      if (capOf(p) === want) { p.finalBlob = blob; p.finalCaption = want; await dbPut(p); render(); pumpUploads(); }
+    } catch (e) { /* נבנה שוב בפעם הבאה */ }
+    finally { p.composing = null; }
+    return finalReady(p) || (capOf(p) ? ensureFinal(p) : false);
+  })();
+  return p.composing;
+}
+
+function loadImage(blob){
+  return new Promise((res, rej) => {
+    const u = URL.createObjectURL(blob), im = new Image();
+    im.onload = () => { URL.revokeObjectURL(u); res(im); };
+    im.onerror = e => { URL.revokeObjectURL(u); rej(e); };
+    im.src = u;
+  });
+}
+
+function wrapLines(ctx, text, maxW){
+  const out = [];
+  for (const para of text.split(/\n/)) {
+    let line = '';
+    for (const word of para.split(/\s+/).filter(Boolean)) {
+      const t = line ? line + ' ' + word : word;
+      if (ctx.measureText(t).width <= maxW) { line = t; continue; }
+      if (line) out.push(line);
+      if (ctx.measureText(word).width <= maxW) { line = word; continue; }
+      let chunk = '';                                  // מילה ארוכה מדי – חותכים לפי אותיות
+      for (const ch of word) { if (ctx.measureText(chunk + ch).width > maxW) { out.push(chunk); chunk = ch; } else chunk += ch; }
+      line = chunk;
+    }
+    if (line) out.push(line);
+  }
+  return out.length ? out : [''];
+}
+
+async function composeFinal(photoBlob, caption){
+  const im = await loadImage(photoBlob);
+  const w = im.naturalWidth, h = im.naturalHeight;
+  const s = Math.min(w, h) / 1080;
+  const fontPx = Math.round(46 * s), lineH = Math.round(fontPx * 1.35), pad = Math.round(30 * s);
+  const meas = document.createElement('canvas').getContext('2d');
+  meas.font = `bold ${fontPx}px system-ui,-apple-system,"Segoe UI",Arial,sans-serif`;
+  const lines = wrapLines(meas, caption, w - 2 * pad).slice(0, 6);
+  const strip = pad * 2 + lineH * lines.length;
+  const c = document.createElement('canvas');
+  c.dir = 'rtl';
+  c.width = w; c.height = h + strip;
+  const ctx = c.getContext('2d');
+  ctx.drawImage(im, 0, 0);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, h, w, strip);
+  ctx.fillStyle = '#0c3a6e';
+  ctx.fillRect(0, h, w, Math.max(2, Math.round(4 * s)));
+  ctx.fillStyle = '#111';
+  ctx.font = meas.font;
+  ctx.direction = 'rtl';
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'middle';
+  lines.forEach((ln, i) => ctx.fillText(ln, w - pad, h + pad + lineH * i + lineH / 2));
+  const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', CONFIG.JPEG_Q));
+  if (!blob) throw new Error('no blob');
+  return blob;
 }
 
 function toast(msg, ms = 2600){
@@ -348,7 +480,7 @@ function rid(){
 let stream = null, facing = 'environment', busy = false;
 
 async function openCamera(){
-  if (!isStandalone()) return renderGate();
+  if (needsGate()) return renderGate();
   $('cam').hidden = false;
   $('camError').hidden = true;
   history.pushState({ cam: 1 }, '');
@@ -487,20 +619,30 @@ function blobToBase64(blob){
   });
 }
 
-async function uploadOne(p){
+async function uploadOne(p, kind){
   try {
-    const image = await blobToBase64(p.blob);
+    const isFinal = kind === 'final';
+    const image = await blobToBase64(isFinal ? p.finalBlob : p.blob);
     const ctrl = new AbortController();
     const to = setTimeout(() => ctrl.abort(), 60000);
-    const r = await fetch(CONFIG.SERVER_URL, {
-      method: 'POST',
-      body: JSON.stringify({ key: CONFIG.KEY, id: p.id, capturedAt: p.capturedAt, verified: p.verified, image }),
-      signal: ctrl.signal,
-    });
+    const body = { key: CONFIG.KEY, id: p.id, capturedAt: p.capturedAt, verified: p.verified, image };
+    if (isFinal) { body.kind = 'final'; body.caption = p.finalCaption; }
+    const r = await fetch(CONFIG.SERVER_URL, { method: 'POST', body: JSON.stringify(body), signal: ctrl.signal });
     clearTimeout(to);
     const j = await r.json();
     return !!(j && j.ok);
   } catch (e) { return false; }
+}
+
+async function purgeIfDone(p){
+  if (p.removed && archived(p)) {
+    await dbDel(p.id);
+    if (p.url) URL.revokeObjectURL(p.url);
+    if (p.fUrl) URL.revokeObjectURL(p.fUrl);
+    photos = photos.filter(x => x !== p);
+    return true;
+  }
+  return false;
 }
 
 async function pumpUploads(){
@@ -510,17 +652,15 @@ async function pumpUploads(){
   let failed = false;
   try {
     for (;;) {
-      const p = photos.filter(x => !x.uploaded).sort((a, b) => a.capturedAt - b.capturedAt)[0];
+      const byTime = (a, b) => a.capturedAt - b.capturedAt;
+      // קודם הצילום המקורי (מיד אחרי הצילום), אחר כך הגרסה הסופית עם הטקסט
+      let p = photos.filter(x => !x.uploaded).sort(byTime)[0], kind = 'original';
+      if (!p) { p = photos.filter(x => x.uploaded && x.finalBlob && x.finalCaption && x.finalUploaded !== x.finalCaption).sort(byTime)[0]; kind = 'final'; }
       if (!p) break;
-      if (!(await uploadOne(p))) { failed = true; break; }
-      p.uploaded = true;
-      if (p.removed) {
-        await dbDel(p.id);
-        if (p.url) URL.revokeObjectURL(p.url);
-        photos = photos.filter(x => x !== p);
-      } else {
-        await dbPut(p);
-      }
+      const cap = p.finalCaption;
+      if (!(await uploadOne(p, kind))) { failed = true; break; }
+      if (kind === 'original') p.uploaded = true; else p.finalUploaded = cap;
+      if (!(await purgeIfDone(p))) await dbPut(p);
       render();
     }
   } finally {
@@ -532,13 +672,7 @@ async function pumpUploads(){
 /* ===================== מחיקה / ניקוי ===================== */
 async function removePhoto(p){
   p.removed = true;
-  if (p.uploaded) {
-    await dbDel(p.id);
-    if (p.url) URL.revokeObjectURL(p.url);
-    photos = photos.filter(x => x !== p);
-  } else {
-    await dbPut(p);   // תימחק אוטומטית אחרי שתישמר בארכיון
-  }
+  if (!(await purgeIfDone(p))) await dbPut(p);   // אם עוד לא נשמרה בארכיון – תימחק אוטומטית אחרי השמירה
   render();
 }
 
@@ -554,7 +688,7 @@ $('btnClear').onclick = async () => {
 let viewing = null;
 function openViewer(p){
   viewing = p;
-  $('vImg').src = thumbURL(p);
+  $('vImg').src = viewURL(p);
   const f = fmt(p.capturedAt);
   $('vInfo').textContent = `${f.time} · ${p.uploaded ? 'נשמר בארכיון' : 'ממתין לשמירה'}`;
   $('viewer').hidden = false;
@@ -569,11 +703,25 @@ $('vDel').onclick = async () => {
 
 /* ===================== שליחה לוואטסאפ ===================== */
 $('btnSend').onclick = async () => {
-  const all = visible();
-  const unsent = all.filter(p => !p.sent);
-  const list = unsent.length ? unsent : all;
+  const list = sendList();
   if (!list.length) return;
-  const files = list.map(p => new File([p.blob], fileNameOf(p), { type: 'image/jpeg' }));
+  // חובה טקסט לכל תמונה
+  const missing = list.filter(p => !capOf(p));
+  if (missing.length) {
+    for (const p of missing) cards.get(p.id)?.querySelector('.cap').classList.add('missing');
+    const first = cards.get(missing[missing.length - 1].id);
+    first?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    setTimeout(() => first?.querySelector('.cap').focus(), 350);
+    toast(`צריך לכתוב טקסט מתחת לכל תמונה (חסר ב-${missing.length})`);
+    return;
+  }
+  if (!list.every(finalReady)) {                       // נדיר: הטקסט עוד בעיבוד
+    toast('מכין את התמונות…');
+    await Promise.all(list.map(ensureFinal));
+    if (!list.every(finalReady)) { toast('לא הצלחתי להכין את התמונות, נסה שוב'); return; }
+    toast('מוכן – לחץ שוב על "שלח"'); return;
+  }
+  const files = list.map(p => new File([p.finalBlob], fileNameOf(p), { type: 'image/jpeg' }));
 
   if (navigator.canShare && navigator.canShare({ files })) {
     try {
@@ -610,44 +758,103 @@ $('shutter').onclick = capture;
 $('camFlip').onclick = () => { facing = facing === 'environment' ? 'user' : 'environment'; startStream(); };
 $('lastThumb').onclick = () => { const l = visible(); if (l.length) openViewer(l[l.length - 1]); };
 
-/* ===================== חובה להתקין כאפליקציה ===================== */
-// בדפדפן רגיל האפליקציה חסומה ומוצג רק מסך התקנה. עובדת רק כשנפתחת מהאייקון במסך הבית.
+/* ===================== התקנה כאפליקציה – כמו ב"איזור אישי" =====================
+   בטלפון (אנדרואיד / אייפון) שלא נפתח מהאפליקציה המותקנת – במקום האפליקציה מופיע מסך ההתקנה.
+   אנדרואיד: לחצן התקנה (חלון ההתקנה של כרום), או הסבר ידני + "התקנתי — המשך" כשכרום לא מציע להתקין שוב.
+   אייפון: רק מהאייקון במסך הבית – הסבר צעד-צעד (ספארי ← שיתוף ← הוסף למסך הבית). במחשב – בלי שינוי. */
+const UA = navigator.userAgent;
 const isStandalone = () => ['standalone', 'fullscreen', 'minimal-ui']
   .some(m => matchMedia(`(display-mode: ${m})`).matches) || navigator.standalone === true;
-const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-const isInAppBrowser = /FBAN|FBAV|Instagram|WhatsApp|Line\/|; wv\)/i.test(navigator.userAgent);
-let installEvt = null, installedNow = false;
+const isIPad = () => /ipad/i.test(UA) || (/Macintosh/i.test(UA) && navigator.maxTouchPoints > 1);
+const isIOS = () => /iphone|ipad|ipod/i.test(UA) || isIPad();
+const isAndroid = () => /android/i.test(UA);
+const isInAppBrowser = () => /; wv\)|FBAN|FBAV|Instagram|Line\/|WhatsApp|Telegram/i.test(UA);
+const iosNotSafari = () => /CriOS|FxiOS|EdgiOS|OPiOS|GSA\/|FBAN|FBAV|Instagram|WhatsApp/i.test(UA);
+const INSTALLED_KEY = 'moriah_app_installed';
+const appInstalledFlag = () => { try { return !!localStorage.getItem(INSTALLED_KEY); } catch (e) { return false; } };
+const setInstalledFlag = () => { try { localStorage.setItem(INSTALLED_KEY, String(Date.now())); } catch (e) {} };
+const IG = { bip: null, waited: false, timer: null, msg: null };
 
-function gateSteps(){
-  if (installedNow) return '✓ האפליקציה הותקנה.<br>סגור את הדפדפן ופתח את <b>פרוייקט מוריה</b> מהאייקון במסך הבית.';
-  if (isInAppBrowser) return 'הקישור נפתח בתוך אפליקציה אחרת (כמו וואטסאפ).<br>לחץ על <span class="kbd">⋮</span> או <span class="kbd">•••</span> ובחר <span class="kbd">פתח בדפדפן</span>' +
-    (isIOS ? ' (Safari)' : ' (Chrome)') + ', ואז התקן משם.';
-  if (isIOS) return '1. לחץ על כפתור השיתוף <span class="kbd">⬆︎</span> בתחתית Safari<br>2. בחר <span class="kbd">הוספה למסך הבית</span><br>3. לחץ <span class="kbd">הוסף</span> ופתח מהאייקון';
-  if (installEvt) return 'לחץ על הכפתור ואשר את ההתקנה.<br>אחר כך פתח את האפליקציה מהאייקון במסך הבית.';
-  return '1. לחץ על תפריט הדפדפן <span class="kbd">⋮</span><br>2. בחר <span class="kbd">התקנת אפליקציה</span> או <span class="kbd">הוספה למסך הבית</span><br>3. פתח מהאייקון במסך הבית<br><br>כבר התקנת? פתח מהאייקון במסך הבית.';
+function needsGate(){
+  if (isStandalone()) return false;
+  const ios = isIOS(), android = !ios && isAndroid();
+  if (!ios && !android) return false;            // מחשב – בלי שינוי
+  if (android && appInstalledFlag()) return false;
+  return true;
 }
+
+function iosInstallHtml(){
+  const shareIcon = '<svg width="20" height="24" viewBox="0 0 20 24" style="vertical-align:-5px" aria-hidden="true"><path d="M10 1v14M5 6l5-5 5 5" fill="none" stroke="#0a84ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 10H3v12h14V10h-3" fill="none" stroke="#0a84ff" stroke-width="2" stroke-linejoin="round"/></svg>';
+  const addIcon = '<svg width="22" height="22" viewBox="0 0 22 22" style="vertical-align:-5px" aria-hidden="true"><rect x="1.5" y="1.5" width="19" height="19" rx="5" fill="none" stroke="#333" stroke-width="1.8"/><path d="M11 6.5v9M6.5 11h9" stroke="#333" stroke-width="1.8" stroke-linecap="round"/></svg>';
+  const step = (n, html) => `<div class="g-step"><span>${n}</span><div>${html}</div></div>`;
+  const W = isIPad() ? 'אייפד' : 'אייפון';
+  if (iosNotSafari()) return `<p>ב${W} מתקינים את האפליקציה רק מ<b>ספארי</b>. הקישור נפתח עכשיו בדפדפן אחר (כרום / וואטסאפ וכו').</p>
+    ${step(1, 'לוחצים על <b>"העתקת הקישור"</b> כאן למטה')}${step(2, 'פותחים את <b>ספארי</b> ומדביקים את הקישור בשורת הכתובת')}${step(3, 'ממשיכים לפי ההוראות שיופיעו שם')}
+    <p style="margin-top:10px"><button class="g-btn" data-g="copy">📋 העתקת הקישור</button></p>`;
+  return `<p>ב${W} האפליקציה עובדת רק כשהיא מותקנת במסך הבית. זה לוקח חצי דקה:</p>
+    ${step(1, isIPad() ? `לוחצים על כפתור השיתוף ${shareIcon} <b>למעלה</b>, ליד שורת הכתובת של ספארי` : `לוחצים על כפתור השיתוף ${shareIcon} בתחתית המסך של ספארי`)}
+    ${step(2, `גוללים מעט למטה ובוחרים ${addIcon} <b>"הוסף למסך הבית"</b>`)}
+    ${step(3, 'לוחצים <b>"הוסף"</b> למעלה בצד')}
+    ${step(4, 'סוגרים את ספארי ופותחים את <b>"פרוייקט מוריה"</b> מהאייקון החדש במסך הבית')}
+    <p class="g-muted" style="margin-top:8px">אין "הוסף למסך הבית"? צריך לוודא שהקישור נפתח בספארי ולא מתוך וואטסאפ.</p>`;
+}
+
+function androidInstallBody(){
+  if (!IG.bip && !IG.waited && !IG.timer) IG.timer = setTimeout(() => { IG.waited = true; renderGate(); }, 2500);
+  if (isInAppBrowser()) return `<p>הקישור נפתח בתוך אפליקציה (וואטסאפ / פייסבוק וכו'), ומשם אי אפשר להתקין.</p>
+    <ol><li>לוחצים על <b>⋮</b> (שלוש הנקודות) למעלה</li><li>בוחרים <b>"פתח בכרום"</b> / <b>"פתיחה בדפדפן"</b></li><li>שם מופיע לחצן ההתקנה</li></ol>
+    <button class="g-btn sec" data-g="copy">📋 העתקת הקישור</button>`;
+  if (IG.bip) return `<p>כדי להשתמש באפליקציה מהטלפון צריך להתקין אותה. זה לוקח כמה שניות, והאייקון <b>"פרוייקט מוריה"</b> יופיע במסך הבית.</p>
+    <button class="g-btn big" data-g="install">📲 התקנת האפליקציה</button>
+    <p class="g-muted" style="margin-top:8px">כשהטלפון שואל — לבחור <b>"התקנה"</b>.</p>`;
+  if (!IG.waited) return '<p class="g-muted">בודק את הטלפון...</p>';
+  return `<p>כדי להשתמש באפליקציה מהטלפון צריך להוסיף אותה למסך הבית:</p>
+    <ol><li>לוחצים על <b>⋮</b> (שלוש הנקודות) למעלה בכרום</li><li>בוחרים <b>"התקנת אפליקציה"</b> או <b>"הוספה למסך הבית"</b></li><li>לוחצים <b>"התקנה"</b> / <b>"הוספה"</b></li></ol>
+    <p class="g-muted">האפליקציה כבר מותקנת? אפשר לפתוח אותה מהאייקון "פרוייקט מוריה" במסך הבית, או ללחוץ כאן:</p>
+    <button class="g-btn" data-g="done">✅ התקנתי — המשך</button>`;
+}
+
 function renderGate(){
   const g = $('gate');
-  if (isStandalone()) { g.classList.remove('on'); return; }
+  if (!needsGate()) { g.classList.remove('on'); return; }
   if (!$('cam').hidden) closeCamera(false);
+  $('gDev').textContent = isIPad() ? 'האייפד' : 'הטלפון';
+  $('gateBody').innerHTML = isIOS() ? iosInstallHtml() : androidInstallBody();
+  $('gateMsg').hidden = !IG.msg; $('gateMsg').textContent = IG.msg || '';
   g.classList.add('on');
-  $('gateBtn').hidden = !installEvt || installedNow;
-  $('gateSteps').innerHTML = gateSteps();
 }
-window.addEventListener('beforeinstallprompt', e => {     // אנדרואיד / מחשב (Chrome, Samsung, Edge)
-  e.preventDefault();
-  installEvt = e;
+
+async function installApp(){
+  const e = IG.bip; if (!e) return renderGate();
+  IG.msg = null;
+  try {
+    e.prompt();
+    const r = await e.userChoice;
+    if (r && r.outcome === 'accepted') { setInstalledFlag(); IG.bip = null; }
+    else IG.msg = 'ההתקנה בוטלה — כדי להמשיך צריך ללחוץ שוב ולבחור "התקנה".';
+  } catch (x) { IG.bip = null; IG.waited = true; }
   renderGate();
+}
+
+async function copyLink(){
+  const url = location.origin + location.pathname;
+  try { await navigator.clipboard.writeText(url); toast('הקישור הועתק'); }
+  catch (e) {
+    const t = document.createElement('textarea'); t.value = url; document.body.appendChild(t); t.select();
+    try { document.execCommand('copy'); toast('הקישור הועתק'); } catch (x) { toast(url, 6000); }
+    t.remove();
+  }
+}
+
+$('gate').addEventListener('click', e => {
+  const b = e.target.closest('[data-g]'); if (!b) return;
+  const a = b.dataset.g;
+  if (a === 'install') installApp();
+  else if (a === 'done') { setInstalledFlag(); renderGate(); }
+  else if (a === 'copy') copyLink();
 });
-$('gateBtn').onclick = async () => {
-  if (!installEvt) return;
-  installEvt.prompt();
-  const r = await installEvt.userChoice.catch(() => null);
-  installEvt = null;
-  if (r && r.outcome === 'accepted') installedNow = true;
-  renderGate();
-};
-window.addEventListener('appinstalled', () => { installedNow = true; installEvt = null; renderGate(); });
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); IG.bip = e; renderGate(); });
+window.addEventListener('appinstalled', () => { setInstalledFlag(); IG.bip = null; renderGate(); });
 matchMedia('(display-mode: standalone)').addEventListener?.('change', renderGate);
 
 if ('serviceWorker' in navigator) {
@@ -670,6 +877,7 @@ if ('serviceWorker' in navigator) {
   photos = photos.filter(p => !(p.removed && p.uploaded));
   render();
   tick();
+  for (const p of photos) if (capOf(p) && !finalReady(p)) ensureFinal(p);
   await syncTime();
   pumpUploads();
 })();
