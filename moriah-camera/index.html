@@ -418,15 +418,16 @@ function drawStamp(ctx, w, h, t){
   ctx.save();
   ctx.textBaseline = 'alphabetic';
 
-  // ---- למעלה משמאל: לוגו רשף על לוחית לבנה ----
+  // ---- למעלה משמאל: לוגו רשף ----
   if (LOGO.complete && LOGO.naturalWidth) {
-    const lp = 16 * s, lh = 155 * s;
+    // בלי לוחית רקע: הילה בהירה דקה סביב צורות הלוגו, כדי שיהיה קריא גם על רקע כהה
+    const lh = 170 * s;
     const lw = lh * LOGO.naturalWidth / LOGO.naturalHeight;
-    ctx.fillStyle = 'rgba(255,255,255,0.92)';
-    ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 10 * s;
-    roundRectPath(ctx, pad, pad, lw + 2 * lp, lh + 2 * lp, 18 * s); ctx.fill();
+    ctx.shadowColor = 'rgba(255,255,255,0.95)';
+    ctx.shadowBlur = 7 * s;
+    ctx.drawImage(LOGO, pad, pad, lw, lh);
+    ctx.drawImage(LOGO, pad, pad, lw, lh);
     ctx.shadowBlur = 0;
-    ctx.drawImage(LOGO, pad + lp, pad + lp, lw, lh);
   }
 
   // ---- למטה מימין: שעה, יום ותאריך, סטטוס אימות ----
