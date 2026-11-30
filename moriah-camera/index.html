@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b3d91">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="חותמת זמן">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>חותמת זמן מוריה</title>
+<style>
+  :root{
+    --blue:#0b3d91; --blue2:#1565c0; --light:#e8f1fd; --green:#1fa855; --green-d:#148a43;
+    --orange:#e88a00; --red:#d32f2f; --text:#1b2433; --muted:#5f6b7d; --card:#fff;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%}
+  body{font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif;background:var(--light);color:var(--text);
+    display:flex;flex-direction:column;min-height:100%}
+  header{background:linear-gradient(135deg,var(--blue),var(--blue2));color:#fff;
+    padding:calc(env(safe-area-inset-top) + 14px) 16px 14px;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+  header h1{margin:0 0 8px;font-size:20px}
+  .chip{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.16);border-radius:999px;
+    padding:5px 12px;font-size:14px}
+  .dot{width:10px;height:10px;border-radius:50%;background:#aaa;flex:none}
+  .dot.ok{background:#3ddc84}.dot.warn{background:#ffb300}.dot.bad{background:#ff5252}
+  #clockTime{font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate;font-weight:700}
+  #banner{display:none;background:#fff3cd;color:#7a5400;padding:10px 16px;font-size:14px;border-bottom:1px solid #f0d58a}
+  main{flex:1;padding:16px 16px 150px}
+  .big{width:100%;border:0;border-radius:18px;background:var(--blue);color:#fff;font-size:24px;font-weight:700;
+    padding:22px;box-shadow:0 4px 14px rgba(11,61,145,.35);cursor:pointer}
+  .big:active{transform:scale(.98)}
+  .info{display:flex;justify-content:space-between;margin:16px 2px 8px;color:var(--muted);font-size:14px}
+  #grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .th{position:relative;aspect-ratio:3/4;border-radius:10px;overflow:hidden;background:#cdd9ea;cursor:pointer}
+  .th img{width:100%;height:100%;object-fit:cover;display:block}
+  .th .t{position:absolute;bottom:0;left:0;right:0;background:rgba(0,0,0,.55);color:#fff;font-size:12px;
+    padding:3px 5px;direction:ltr;text-align:center;font-variant-numeric:tabular-nums}
+  .th .b{position:absolute;top:5px;left:5px;display:flex;gap:4px}
+  .th .b span{background:rgba(0,0,0,.6);color:#fff;border-radius:8px;font-size:11px;padding:2px 6px}
+  #empty{text-align:center;color:var(--muted);padding:30px 0;font-size:15px}
+  footer{position:fixed;bottom:0;left:0;right:0;background:#fff;padding:12px 16px calc(env(safe-area-inset-bottom) + 12px);
+    box-shadow:0 -2px 10px rgba(0,0,0,.12);display:flex;gap:10px}
+  .send{flex:1;border:0;border-radius:14px;background:var(--green);color:#fff;font-size:18px;font-weight:700;padding:16px;cursor:pointer}
+  .send:disabled{background:#a9cbb6}
+  .ghost{border:1px solid #c9d3e0;background:#fff;color:var(--text);border-radius:14px;padding:0 14px;font-size:15px;cursor:pointer}
+
+  /* מצלמה */
+  #cam{position:fixed;inset:0;background:#000;z-index:50;display:flex;flex-direction:column}
+  #cam[hidden],#viewer[hidden],[hidden]{display:none!important}
+  #video{flex:1;width:100%;min-height:0;object-fit:contain;background:#000}
+  #video.mirror{transform:scaleX(-1)}
+  .cam-top{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;
+    padding:calc(env(safe-area-inset-top) + 10px) 14px 10px;background:linear-gradient(rgba(0,0,0,.55),transparent)}
+  .rbtn{width:46px;height:46px;border-radius:50%;border:0;background:rgba(0,0,0,.45);color:#fff;font-size:22px;cursor:pointer}
+  #camCount{color:#fff;font-size:15px;background:rgba(0,0,0,.45);padding:6px 12px;border-radius:999px}
+  #liveStamp{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 122px);text-align:center;color:#fff;
+    font-size:15px;text-shadow:0 1px 3px #000;pointer-events:none}
+  #liveStamp b{font-size:26px;direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums}
+  .cam-bottom{display:flex;justify-content:space-between;align-items:center;padding:16px 26px calc(env(safe-area-inset-bottom) + 20px);background:#000}
+  #shutter{width:78px;height:78px;border-radius:50%;border:5px solid #fff;background:#fff;box-shadow:inset 0 0 0 4px #000;cursor:pointer}
+  #shutter:active{transform:scale(.92)}
+  #shutter:disabled{opacity:.4}
+  #lastThumb{width:56px;height:56px;border-radius:10px;background:#222 center/cover no-repeat;border:2px solid #fff;cursor:pointer}
+  #flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .25s}
+  #camError{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:30px;text-align:center;
+    color:#fff;font-size:17px;line-height:1.6;background:rgba(0,0,0,.85)}
+
+  /* צפייה בתמונה */
+  #viewer{position:fixed;inset:0;background:#000;z-index:60;display:flex;flex-direction:column}
+  #viewer img{flex:1;min-height:0;width:100%;object-fit:contain}
+  .vbar{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 16px calc(env(safe-area-inset-bottom) + 14px);color:#fff;font-size:14px}
+  .vbar button{border:0;border-radius:12px;padding:12px 16px;font-size:15px;cursor:pointer}
+  #vDel{background:var(--red);color:#fff}
+  #vClose{background:#333;color:#fff}
+  #toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:rgba(20,20,20,.92);color:#fff;
+    padding:10px 18px;border-radius:12px;font-size:15px;z-index:90;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90%;text-align:center}
+  #toast.on{opacity:1}
+
+  /* התקנה למסך הבית */
+  #install{display:none;margin:12px 16px 0;background:#fff;border:2px solid var(--blue2);border-radius:16px;padding:14px;
+    box-shadow:0 2px 10px rgba(11,61,145,.15);position:relative}
+  #install h2{margin:0 0 6px;font-size:17px;color:var(--blue)}
+  #install p{margin:0;font-size:15px;line-height:1.6}
+  #installBtn{margin-top:10px;width:100%;border:0;border-radius:12px;background:var(--blue2);color:#fff;font-size:17px;font-weight:700;padding:13px;cursor:pointer}
+  #installX{position:absolute;top:6px;left:8px;border:0;background:none;font-size:20px;color:var(--muted);cursor:pointer}
+  .kbd{display:inline-block;background:var(--light);border-radius:6px;padding:0 6px;font-weight:700}
+</style>
+</head>
+<body>
+<header>
+  <h1>חותמת זמן מוריה</h1>
+  <span class="chip"><span id="clockDot" class="dot"></span><span id="clockLabel">מסנכרן שעה…</span> <span id="clockTime"></span></span>
+</header>
+<div id="banner"></div>
+<div id="install">
+  <button id="installX" aria-label="סגור">✕</button>
+  <h2>📲 התקן את האפליקציה</h2>
+  <p id="installText"></p>
+  <button id="installBtn" hidden>התקן במסך הבית</button>
+</div>
+
+<main>
+  <button id="btnCamera" class="big">📷 צלם</button>
+  <div class="info"><span id="countInfo"></span><span id="uploadInfo"></span></div>
+  <div id="grid"></div>
+  <div id="empty">עדיין אין תמונות. לחץ "צלם" כשאתה מגיע לנקודה.</div>
+</main>
+
+<footer>
+  <button id="btnSend" class="send" disabled>שלח לוואטסאפ</button>
+  <button id="btnClear" class="ghost">נקה</button>
+</footer>
+
+<div id="cam" hidden>
+  <video id="video" playsinline autoplay muted></video>
+  <div class="cam-top">
+    <button id="camClose" class="rbtn" aria-label="סגור">✕</button>
+    <span id="camCount"></span>
+    <button id="camFlip" class="rbtn" aria-label="החלף מצלמה">🔄</button>
+  </div>
+  <div id="liveStamp"></div>
+  <div class="cam-bottom">
+    <div id="lastThumb"></div>
+    <button id="shutter" aria-label="צלם"></button>
+    <div style="width:56px"></div>
+  </div>
+  <div id="flash"></div>
+  <div id="camError" hidden></div>
+</div>
+
+<div id="viewer" hidden>
+  <img id="vImg" alt="">
+  <div class="vbar">
+    <button id="vClose">חזרה</button>
+    <span id="vInfo"></span>
+    <button id="vDel">מחק</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+'use strict';
+/* ===================== הגדרות ===================== */
+const CONFIG = {
+  SERVER_URL: '',                       // כתובת ה-Web App של Google Apps Script
+  KEY: 'zmw9qGQRB5aP_BENn9EhP3es',      // חייב להיות זהה ל-SECRET_KEY בסקריפט
+  APP_NAME: 'חותמת זמן מוריה',
+  TZ: 'Asia/Jerusalem',
+  MAX_SIDE: 1920,
+  JPEG_Q: 0.85,
+};
+
+const $ = id => document.getElementById(id);
+const WEEKDAYS = ['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'];
+
+/* ===================== שעון מאומת ===================== */
+// הזמן נלקח מהשרת של גוגל ונמדד מאז בשעון פנימי של הדפדפן שלא מושפע משינוי השעה בטלפון.
+// כשהאפליקציה יורדת לרקע – מסנכרנים מחדש כשחוזרים.
+const clock = { anchor: null, fresh: false, syncing: null };
+
+function syncTime(){
+  if (!CONFIG.SERVER_URL) return Promise.resolve(false);
+  if (clock.syncing) return clock.syncing;
+  clock.syncing = (async () => {
+    try {
+      // דגימה אחת, ואם השרת היה איטי (הפעלה ראשונה) – דגימה נוספת ולוקחים את המדויקת מביניהן
+      let best = await sampleTime();
+      if (best.rtt > 1200) {
+        const second = await sampleTime().catch(() => null);
+        if (second && second.rtt < best.rtt) best = second;
+      }
+      clock.anchor = best;
+      clock.fresh = true;
+      return true;
+    } catch (e) {
+      return false;
+    } finally {
+      clock.syncing = null;
+      updateClockUI();
+    }
+  })();
+  return clock.syncing;
+}
+
+async function sampleTime(){
+  const ctrl = new AbortController();
+  const to = setTimeout(() => ctrl.abort(), 8000);
+  try {
+    const t0 = performance.now();
+    const r = await fetch(CONFIG.SERVER_URL + '?t=' + Date.now(), { cache: 'no-store', signal: ctrl.signal });
+    const j = await r.json();
+    const t1 = performance.now();
+    if (!j || typeof j.serverTime !== 'number') throw new Error('bad time');
+    return { server: j.serverTime, perf: t0 + (t1 - t0) / 2, rtt: t1 - t0 };
+  } finally {
+    clearTimeout(to);
+  }
+}
+
+function nowInfo(){
+  if (clock.anchor && clock.fresh) {
+    return { ms: Math.round(clock.anchor.server + (performance.now() - clock.anchor.perf)), verified: true };
+  }
+  return { ms: Date.now(), verified: false };
+}
+
+const fmtParts = new Intl.DateTimeFormat('en-GB', {
+  timeZone: CONFIG.TZ, year: 'numeric', month: '2-digit', day: '2-digit',
+  hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23', weekday: 'short'
+});
+const WD_EN = { Sun:0, Mon:1, Tue:2, Wed:3, Thu:4, Fri:5, Sat:6 };
+function fmt(ms){
+  const p = {};
+  for (const x of fmtParts.formatToParts(new Date(ms))) p[x.type] = x.value;
+  const hour = p.hour === '24' ? '00' : p.hour;
+  return {
+    time: `${hour}:${p.minute}:${p.second}`,
+    date: `${p.day}/${p.month}/${p.year}`,
+    iso: `${p.year}-${p.month}-${p.day}`,
+    fileTime: `${hour}-${p.minute}-${p.second}`,
+    weekday: 'יום ' + WEEKDAYS[WD_EN[p.weekday]],
+  };
+}
+
+function updateClockUI(){
+  const dot = $('clockDot'), lab = $('clockLabel');
+  if (!CONFIG.SERVER_URL) { dot.className = 'dot bad'; lab.textContent = 'שרת לא מוגדר – שעון טלפון'; }
+  else if (clock.fresh) { dot.className = 'dot ok'; lab.textContent = 'שעה מאומתת'; }
+  else if (clock.syncing) { dot.className = 'dot warn'; lab.textContent = 'מסנכרן שעה…'; }
+  else { dot.className = 'dot warn'; lab.textContent = 'אין חיבור – שעון טלפון'; }
+}
+
+function tick(){
+  const t = nowInfo(), f = fmt(t.ms);
+  $('clockTime').textContent = f.time;
+  if (!$('cam').hidden) {
+    $('liveStamp').innerHTML = `<b>${f.time}</b><br>${f.weekday} ${f.date} · ` +
+      (t.verified ? '✓ זמן מאומת' : '⚠ שעון טלפון');
+  }
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { clock.fresh = false; updateClockUI(); }
+  else {
+    syncTime(); pumpUploads();
+    if (!$('cam').hidden) startStream();   // המצלמה נעצרת כשעוברים לאפליקציה אחרת
+  }
+});
+window.addEventListener('pageshow', e => { if (e.persisted) { clock.fresh = false; syncTime(); } });
+window.addEventListener('online', () => { syncTime(); pumpUploads(); });
+setInterval(() => { if (!document.hidden) syncTime(); }, 120000);
+setInterval(tick, 250);
+
+/* ===================== אחסון בטלפון (IndexedDB) ===================== */
+let db = null;
+function openDB(){
+  return new Promise(res => {
+    try {
+      const rq = indexedDB.open('moriah-cam', 1);
+      rq.onupgradeneeded = () => rq.result.createObjectStore('photos', { keyPath: 'id' });
+      rq.onsuccess = () => { db = rq.result; res(); };
+      rq.onerror = () => res();
+    } catch (e) { res(); }
+  });
+}
+function dbReq(mode, fn){
+  if (!db) return Promise.resolve(null);
+  return new Promise(res => {
+    try {
+      const tx = db.transaction('photos', mode);
+      const r = fn(tx.objectStore('photos'));
+      tx.oncomplete = () => res(r && r.result);
+      tx.onerror = tx.onabort = () => res(null);
+    } catch (e) { res(null); }
+  });
+}
+const dbAll = () => dbReq('readonly', s => s.getAll());
+const dbPut = p => { const { url, ...rec } = p; return dbReq('readwrite', s => s.put(rec)); };
+const dbDel = id => dbReq('readwrite', s => s.delete(id));
+
+/* ===================== תמונות ===================== */
+// p = { id, capturedAt, verified, blob, uploaded, sent, removed }
+// removed = הוסרה מהרשימה בטלפון. נשארת עד שנשמרת בארכיון ואז נמחקת מהטלפון.
+let photos = [];
+const visible = () => photos.filter(p => !p.removed).sort((a, b) => a.capturedAt - b.capturedAt);
+const thumbURL = p => p.url || (p.url = URL.createObjectURL(p.blob));
+const fileNameOf = p => { const f = fmt(p.capturedAt); return `${f.iso}_${f.fileTime}.jpg`; };
+
+function render(){
+  const list = visible();
+  const grid = $('grid');
+  grid.innerHTML = '';
+  for (const p of list.slice().reverse()) {
+    const d = document.createElement('div');
+    d.className = 'th';
+    const f = fmt(p.capturedAt);
+    d.innerHTML = `<img alt=""><div class="b">${p.uploaded ? '<span>☁✓</span>' : '<span>⏳</span>'}${p.sent ? '<span>נשלח</span>' : ''}</div><div class="t">${f.time}</div>`;
+    d.querySelector('img').src = thumbURL(p);
+    d.onclick = () => openViewer(p);
+    grid.appendChild(d);
+  }
+  $('empty').hidden = list.length > 0;
+  const unsent = list.filter(p => !p.sent).length;
+  $('countInfo').textContent = list.length ? `${list.length} תמונות` : '';
+  const pending = photos.filter(p => !p.uploaded).length;
+  $('uploadInfo').textContent = !CONFIG.SERVER_URL ? '' :
+    pending ? `⏳ ${pending} ממתינות לשמירה בארכיון` : (photos.length ? '☁✓ הכל נשמר בארכיון' : '');
+  const btn = $('btnSend');
+  btn.disabled = list.length === 0;
+  btn.textContent = !list.length ? 'שלח לוואטסאפ'
+    : unsent ? `שלח לוואטסאפ (${unsent})` : `שלח שוב הכל (${list.length})`;
+  $('camCount').textContent = `${list.length} תמונות`;
+  const last = list[list.length - 1];
+  $('lastThumb').style.backgroundImage = last ? `url("${thumbURL(last)}")` : 'none';
+}
+
+function toast(msg, ms = 2600){
+  const t = $('toast'); t.textContent = msg; t.classList.add('on');
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('on'), ms);
+}
+
+function rid(){
+  const a = new Uint8Array(6); crypto.getRandomValues(a);
+  return Array.from(a, b => b.toString(16).padStart(2, '0')).join('');
+}
+
+/* ===================== מצלמה ===================== */
+let stream = null, facing = 'environment', busy = false;
+
+async function openCamera(){
+  $('cam').hidden = false;
+  $('camError').hidden = true;
+  history.pushState({ cam: 1 }, '');
+  if (!clock.fresh) syncTime();
+  tick(); render();
+  await startStream();
+}
+
+async function startStream(){
+  stopStream();
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    return camErr('הדפדפן הזה לא מאפשר מצלמה.<br>פתח את הקישור ב-Chrome (אנדרואיד) או Safari (אייפון).');
+  }
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      audio: false,
+      video: { facingMode: { ideal: facing }, width: { ideal: 1920 }, height: { ideal: 1080 } }
+    });
+    const v = $('video');
+    v.srcObject = stream;
+    v.classList.toggle('mirror', facing === 'user');
+    await v.play().catch(() => {});
+  } catch (e) {
+    camErr('אין גישה למצלמה.<br>צריך לאשר הרשאת מצלמה לאתר הזה בהגדרות הדפדפן, ואז לנסות שוב.');
+  }
+}
+function camErr(html){ $('camError').innerHTML = html; $('camError').hidden = false; }
+function stopStream(){
+  if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+}
+function closeCamera(fromPop){
+  stopStream();
+  $('cam').hidden = true;
+  if (!fromPop && history.state && history.state.cam) history.back();
+}
+window.addEventListener('popstate', () => {
+  if (!$('viewer').hidden) { $('viewer').hidden = true; return; }
+  if (!$('cam').hidden) closeCamera(true);
+});
+
+async function capture(){
+  const v = $('video');
+  if (busy || !v.videoWidth) return;
+  busy = true; $('shutter').disabled = true;
+  const t = nowInfo();                       // רגע הלחיצה
+  try {
+    let w = v.videoWidth, h = v.videoHeight;
+    const sc = Math.min(1, CONFIG.MAX_SIDE / Math.max(w, h));
+    w = Math.round(w * sc); h = Math.round(h * sc);
+    const c = document.createElement('canvas');
+    c.dir = 'rtl';
+    c.width = w; c.height = h;
+    const ctx = c.getContext('2d');
+    ctx.drawImage(v, 0, 0, w, h);
+    drawStamp(ctx, w, h, t);
+    const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', CONFIG.JPEG_Q));
+    if (!blob) throw new Error('no blob');
+    const p = { id: rid(), capturedAt: t.ms, verified: t.verified, blob, uploaded: false, sent: false, removed: false };
+    photos.push(p);
+    await dbPut(p);
+    const fl = $('flash'); fl.style.transition = 'none'; fl.style.opacity = .85;
+    requestAnimationFrame(() => { fl.style.transition = 'opacity .3s'; fl.style.opacity = 0; });
+    if (navigator.vibrate) navigator.vibrate(40);
+    render();
+    pumpUploads();
+  } catch (e) {
+    toast('הצילום נכשל, נסה שוב');
+  } finally {
+    busy = false; $('shutter').disabled = false;
+  }
+}
+
+function drawStamp(ctx, w, h, t){
+  const f = fmt(t.ms);
+  const s = Math.min(w, h) / 1080;
+  const pad = 30 * s, band = 200 * s, top = h - band;
+  const font = (px, bold) => `${bold ? 'bold ' : ''}${Math.round(px * s)}px system-ui,-apple-system,"Segoe UI",Arial,sans-serif`;
+  ctx.save();
+  ctx.fillStyle = 'rgba(0,0,0,0.58)';
+  ctx.fillRect(0, top, w, band);
+  ctx.textBaseline = 'alphabetic';
+  ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = 4 * s;
+
+  // צד ימין: שעה גדולה + יום ותאריך
+  ctx.fillStyle = '#fff';
+  ctx.textAlign = 'right';
+  ctx.direction = 'ltr';
+  ctx.font = font(84, true);
+  ctx.fillText(f.time, w - pad, top + 98 * s);
+  ctx.direction = 'rtl';
+  ctx.font = font(42);
+  ctx.fillText(`${f.weekday} ${f.date}`, w - pad, top + 158 * s);
+
+  // צד שמאל: שם האפליקציה + סטטוס אימות
+  ctx.textAlign = 'left';
+  ctx.direction = 'rtl';
+  ctx.font = font(36, true);
+  ctx.fillText(CONFIG.APP_NAME, pad, top + 88 * s);
+  ctx.font = font(32);
+  ctx.fillStyle = t.verified ? '#6dff9e' : '#ffcc4d';
+  ctx.fillText(t.verified ? '✓ זמן מאומת מול שרת' : '⚠ שעון טלפון – לא מאומת', pad, top + 150 * s);
+  ctx.restore();
+}
+
+/* ===================== שמירה בארכיון (Google Drive) ===================== */
+let uploading = false, retryTimer = null;
+
+function blobToBase64(blob){
+  return new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onload = () => res(String(r.result).split(',')[1]);
+    r.onerror = rej;
+    r.readAsDataURL(blob);
+  });
+}
+
+async function uploadOne(p){
+  try {
+    const image = await blobToBase64(p.blob);
+    const ctrl = new AbortController();
+    const to = setTimeout(() => ctrl.abort(), 60000);
+    const r = await fetch(CONFIG.SERVER_URL, {
+      method: 'POST',
+      body: JSON.stringify({ key: CONFIG.KEY, id: p.id, capturedAt: p.capturedAt, verified: p.verified, image }),
+      signal: ctrl.signal,
+    });
+    clearTimeout(to);
+    const j = await r.json();
+    return !!(j && j.ok);
+  } catch (e) { return false; }
+}
+
+async function pumpUploads(){
+  if (uploading || !CONFIG.SERVER_URL) return;
+  uploading = true;
+  clearTimeout(retryTimer);
+  let failed = false;
+  try {
+    for (;;) {
+      const p = photos.filter(x => !x.uploaded).sort((a, b) => a.capturedAt - b.capturedAt)[0];
+      if (!p) break;
+      if (!(await uploadOne(p))) { failed = true; break; }
+      p.uploaded = true;
+      if (p.removed) {
+        await dbDel(p.id);
+        if (p.url) URL.revokeObjectURL(p.url);
+        photos = photos.filter(x => x !== p);
+      } else {
+        await dbPut(p);
+      }
+      render();
+    }
+  } finally {
+    uploading = false;
+    if (failed) retryTimer = setTimeout(pumpUploads, 20000);
+  }
+}
+
+/* ===================== מחיקה / ניקוי ===================== */
+async function removePhoto(p){
+  p.removed = true;
+  if (p.uploaded) {
+    await dbDel(p.id);
+    if (p.url) URL.revokeObjectURL(p.url);
+    photos = photos.filter(x => x !== p);
+  } else {
+    await dbPut(p);   // תימחק אוטומטית אחרי שתישמר בארכיון
+  }
+  render();
+}
+
+$('btnClear').onclick = async () => {
+  const list = visible();
+  if (!list.length) return;
+  if (!confirm(`לנקות ${list.length} תמונות מהטלפון?\n(בארכיון הן נשמרות בכל מקרה)`)) return;
+  for (const p of list) await removePhoto(p);
+  toast('נוקה');
+};
+
+/* ===================== צפייה ===================== */
+let viewing = null;
+function openViewer(p){
+  viewing = p;
+  $('vImg').src = thumbURL(p);
+  const f = fmt(p.capturedAt);
+  $('vInfo').textContent = `${f.time} · ${p.uploaded ? 'נשמר בארכיון' : 'ממתין לשמירה'}`;
+  $('viewer').hidden = false;
+  history.pushState({ viewer: 1 }, '');
+}
+$('vClose').onclick = () => history.back();
+$('vDel').onclick = async () => {
+  if (!viewing || !confirm('למחוק את התמונה מהטלפון?\n(בארכיון היא נשמרת בכל מקרה)')) return;
+  await removePhoto(viewing);
+  history.back();
+};
+
+/* ===================== שליחה לוואטסאפ ===================== */
+$('btnSend').onclick = async () => {
+  const all = visible();
+  const unsent = all.filter(p => !p.sent);
+  const list = unsent.length ? unsent : all;
+  if (!list.length) return;
+  const files = list.map(p => new File([p.blob], fileNameOf(p), { type: 'image/jpeg' }));
+
+  if (navigator.canShare && navigator.canShare({ files })) {
+    try {
+      await navigator.share({ files });
+    } catch (e) {
+      if (e && e.name === 'AbortError') return;          // המאבטח ביטל
+      toast('השיתוף נכשל, נסה שוב'); return;
+    }
+  } else {
+    // גיבוי: דפדפן שלא תומך בשיתוף קבצים – מורידים את התמונות לטלפון
+    for (const [i, file] of files.entries()) {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(file); a.download = file.name;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+      if (i < files.length - 1) await new Promise(r => setTimeout(r, 400));
+    }
+    toast('הדפדפן לא תומך בשליחה ישירה – התמונות הורדו לטלפון. שלח אותן מהגלריה.', 5000);
+    return;
+  }
+  for (const p of list) { p.sent = true; await dbPut(p); }
+  render();
+  setTimeout(() => {
+    if (confirm('התמונות נשלחו?\nלנקות אותן מהרשימה בטלפון? (בארכיון הן נשמרות בכל מקרה)')) {
+      Promise.all(visible().filter(p => p.sent).map(removePhoto)).then(() => toast('נוקה'));
+    }
+  }, 400);
+};
+
+/* ===================== כפתורים ===================== */
+$('btnCamera').onclick = openCamera;
+$('camClose').onclick = () => closeCamera(false);
+$('shutter').onclick = capture;
+$('camFlip').onclick = () => { facing = facing === 'environment' ? 'user' : 'environment'; startStream(); };
+$('lastThumb').onclick = () => { const l = visible(); if (l.length) openViewer(l[l.length - 1]); };
+
+/* ===================== התקנה כאפליקציה ===================== */
+const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+let installEvt = null;
+
+function showInstall(html, withButton){
+  if (isStandalone() || sessionStorage.getItem('installHidden')) return;
+  $('installText').innerHTML = html;
+  $('installBtn').hidden = !withButton;
+  $('install').style.display = 'block';
+}
+function hideInstall(){ $('install').style.display = 'none'; }
+
+window.addEventListener('beforeinstallprompt', e => {     // אנדרואיד (Chrome, Samsung, Edge)
+  e.preventDefault();
+  installEvt = e;
+  showInstall('התקן פעם אחת – והאפליקציה תופיע במסך הבית ותיפתח מסך מלא, כמו כל אפליקציה.', true);
+});
+$('installBtn').onclick = async () => {
+  if (!installEvt) return;
+  installEvt.prompt();
+  const r = await installEvt.userChoice.catch(() => null);
+  installEvt = null;
+  if (r && r.outcome === 'accepted') hideInstall();
+};
+window.addEventListener('appinstalled', () => { hideInstall(); toast('האפליקציה הותקנה במסך הבית ✓'); });
+$('installX').onclick = () => { sessionStorage.setItem('installHidden', '1'); hideInstall(); };
+
+function setupInstallHints(){
+  if (isStandalone()) return;
+  if (isIOS) {
+    showInstall('באייפון: לחץ על כפתור השיתוף <span class="kbd">⬆︎</span> בתחתית Safari, ואז <span class="kbd">הוספה למסך הבית</span>.<br>' +
+      'לא רואה את הכפתור? פתח את הקישור ב-Safari.', false);
+  } else {
+    // אם הדפדפן לא הציע התקנה אוטומטית תוך כמה שניות – הוראות ידניות
+    setTimeout(() => {
+      if (!installEvt && !isStandalone()) {
+        showInstall('לחץ על תפריט הדפדפן <span class="kbd">⋮</span> ובחר <span class="kbd">התקנת אפליקציה</span> או <span class="kbd">הוספה למסך הבית</span>.<br>' +
+          'אם פתחת מתוך וואטסאפ – פתח קודם ב-Chrome.', false);
+      }
+    }, 4000);
+  }
+}
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}
+
+/* ===================== הפעלה ===================== */
+(async function init(){
+  if (!CONFIG.SERVER_URL) {
+    const b = $('banner');
+    b.textContent = '⚠ האפליקציה עוד לא מחוברת לארכיון. התמונות נשמרות רק בטלפון והשעה לפי הטלפון.';
+    b.style.display = 'block';
+  }
+  updateClockUI();
+  setupInstallHints();
+  await openDB();
+  photos = ((await dbAll()) || []).filter(p => p && p.blob);
+  // תמונות שהוסרו וכבר נשמרו – לנקות
+  for (const p of photos.filter(p => p.removed && p.uploaded)) await dbDel(p.id);
+  photos = photos.filter(p => !(p.removed && p.uploaded));
+  render();
+  tick();
+  await syncTime();
+  pumpUploads();
+})();
+</script>
+</body>
+</html>
