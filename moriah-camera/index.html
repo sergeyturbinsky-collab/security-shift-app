@@ -35,18 +35,22 @@
     padding:22px;box-shadow:0 4px 14px rgba(11,61,145,.35);cursor:pointer}
   .big:active{transform:scale(.98)}
   .info{display:flex;justify-content:space-between;margin:16px 2px 8px;color:var(--muted);font-size:14px}
-  #grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-  .th{position:relative;aspect-ratio:3/4;border-radius:10px;overflow:hidden;background:#cdd9ea;cursor:pointer}
-  .th img{width:100%;height:100%;object-fit:cover;display:block}
-  .th .t{position:absolute;bottom:0;left:0;right:0;background:rgba(0,0,0,.55);color:#fff;font-size:12px;
-    padding:3px 5px;direction:ltr;text-align:center;font-variant-numeric:tabular-nums}
-  .th .b{position:absolute;top:5px;left:5px;display:flex;gap:4px}
-  .th .b span{background:rgba(0,0,0,.6);color:#fff;border-radius:8px;font-size:11px;padding:2px 6px}
+  #grid{display:flex;flex-direction:column;gap:12px}
+  .pc{background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 1px 6px rgba(0,0,0,.08)}
+  .pc .ph{position:relative;background:#111;cursor:pointer}
+  .pc .ph img{width:100%;max-height:260px;object-fit:contain;display:block}
+  .pc .b{position:absolute;top:6px;right:6px;display:flex;gap:4px}
+  .pc .b span{background:rgba(0,0,0,.6);color:#fff;border-radius:8px;font-size:12px;padding:2px 7px}
+  .pc .cap{display:block;width:100%;border:0;border-top:1px solid #e3e8ef;padding:13px 14px;font-size:16px;
+    font-family:inherit;direction:rtl;outline:none;background:#fff;color:var(--text)}
+  .pc .cap:focus{background:#f3f8ff}
+  .pc .cap.missing{background:#fff3f3;box-shadow:inset 0 0 0 2px #f2b8b8}
   #empty{text-align:center;color:var(--muted);padding:30px 0;font-size:15px}
   footer{position:fixed;bottom:0;left:0;right:0;background:#fff;padding:12px 16px calc(env(safe-area-inset-bottom) + 12px);
     box-shadow:0 -2px 10px rgba(0,0,0,.12);display:flex;gap:10px}
   .send{flex:1;border:0;border-radius:14px;background:var(--green);color:#fff;font-size:18px;font-weight:700;padding:16px;cursor:pointer}
   .send:disabled{background:#a9cbb6}
+  .send.need{background:var(--orange)}
   .ghost{border:1px solid #c9d3e0;background:#fff;color:var(--text);border-radius:14px;padding:0 14px;font-size:15px;cursor:pointer}
 
   /* מצלמה */
@@ -303,43 +307,163 @@ function dbReq(mode, fn){
   });
 }
 const dbAll = () => dbReq('readonly', s => s.getAll());
-const dbPut = p => { const { url, ...rec } = p; return dbReq('readwrite', s => s.put(rec)); };
+const dbPut = p => { const { url, fUrl, fUrlFor, composing, ...rec } = p; return dbReq('readwrite', s => s.put(rec)); };
 const dbDel = id => dbReq('readwrite', s => s.delete(id));
 
 /* ===================== תמונות ===================== */
-// p = { id, capturedAt, verified, blob, uploaded, sent, removed }
+// p = { id, capturedAt, verified, blob, uploaded, sent, removed,
+//       caption, finalBlob, finalCaption, finalUploaded }
+// blob = הצילום עם החותמת. finalBlob = הצילום + פס טקסט מתחת (זה מה שנשלח לוואטסאפ ונשמר ב-Drive).
 // removed = הוסרה מהרשימה בטלפון. נשארת עד שנשמרת בארכיון ואז נמחקת מהטלפון.
 let photos = [];
 const visible = () => photos.filter(p => !p.removed).sort((a, b) => a.capturedAt - b.capturedAt);
 const thumbURL = p => p.url || (p.url = URL.createObjectURL(p.blob));
+const viewURL = p => {
+  if (!p.finalBlob) return thumbURL(p);
+  if (p.fUrlFor !== p.finalBlob) { if (p.fUrl) URL.revokeObjectURL(p.fUrl); p.fUrl = URL.createObjectURL(p.finalBlob); p.fUrlFor = p.finalBlob; }
+  return p.fUrl;
+};
 const fileNameOf = p => { const f = fmt(p.capturedAt); return `${f.iso}_${f.fileTime}.jpg`; };
+const capOf = p => (p.caption || '').trim();
+const finalReady = p => !!(capOf(p) && p.finalBlob && p.finalCaption === capOf(p));
+const archived = p => p.uploaded && (!p.finalCaption || p.finalUploaded === p.finalCaption);
+const cards = new Map();   // id -> אלמנט הכרטיס (כדי לא לאבד את ההקלדה כשהמסך מתעדכן)
+
+function cardFor(p){
+  let d = cards.get(p.id);
+  if (d) return d;
+  d = document.createElement('div');
+  d.className = 'pc';
+  d.innerHTML = `<div class="ph"><img alt=""><div class="b"></div></div>
+    <input class="cap" type="text" maxlength="150" enterkeyhint="done" placeholder="✍️ כתוב כאן מה רואים בתמונה (חובה)">`;
+  d.querySelector('img').src = thumbURL(p);
+  d.querySelector('.ph').onclick = () => openViewer(p);
+  const inp = d.querySelector('.cap');
+  inp.value = p.caption || '';
+  inp.addEventListener('input', () => { p.caption = inp.value; inp.classList.remove('missing'); scheduleCaption(p); updateSendBtn(); });
+  inp.addEventListener('blur', () => flushCaption(p));
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') inp.blur(); });
+  cards.set(p.id, d);
+  return d;
+}
 
 function render(){
   const list = visible();
   const grid = $('grid');
-  grid.innerHTML = '';
-  for (const p of list.slice().reverse()) {
-    const d = document.createElement('div');
-    d.className = 'th';
-    const f = fmt(p.capturedAt);
-    d.innerHTML = `<img alt=""><div class="b">${p.uploaded ? '<span>☁✓</span>' : '<span>⏳</span>'}${p.sent ? '<span>נשלח</span>' : ''}</div><div class="t">${f.time}</div>`;
-    d.querySelector('img').src = thumbURL(p);
-    d.onclick = () => openViewer(p);
-    grid.appendChild(d);
+  const want = list.slice().reverse().map(cardFor);
+  for (const [id, el] of cards) if (!list.some(p => p.id === id)) { el.remove(); cards.delete(id); }
+  want.forEach((el, i) => { if (grid.children[i] !== el) grid.insertBefore(el, grid.children[i] || null); });
+  for (const p of list) {
+    const el = cards.get(p.id);
+    el.querySelector('.b').innerHTML = (archived(p) ? '<span>☁✓</span>' : '<span>⏳</span>') + (p.sent ? '<span>נשלח</span>' : '');
   }
   $('empty').hidden = list.length > 0;
-  const unsent = list.filter(p => !p.sent).length;
   $('countInfo').textContent = list.length ? `${list.length} תמונות` : '';
-  const pending = photos.filter(p => !p.uploaded).length;
+  const pending = photos.filter(p => !archived(p)).length;
   $('uploadInfo').textContent = !CONFIG.SERVER_URL ? '' :
     pending ? `⏳ ${pending} ממתינות לשמירה בארכיון` : (photos.length ? '☁✓ הכל נשמר בארכיון' : '');
-  const btn = $('btnSend');
-  btn.disabled = list.length === 0;
-  btn.textContent = !list.length ? 'שלח לוואטסאפ'
-    : unsent ? `שלח לוואטסאפ (${unsent})` : `שלח שוב הכל (${list.length})`;
+  updateSendBtn();
   $('camCount').textContent = `${list.length} תמונות`;
   const last = list[list.length - 1];
   $('lastThumb').style.backgroundImage = last ? `url("${thumbURL(last)}")` : 'none';
+}
+
+function sendList(){
+  const all = visible(), unsent = all.filter(p => !p.sent);
+  return unsent.length ? unsent : all;
+}
+function updateSendBtn(){
+  const btn = $('btnSend'), all = visible(), list = sendList();
+  const missing = list.filter(p => !capOf(p)).length;
+  btn.disabled = all.length === 0;
+  btn.classList.toggle('need', missing > 0);
+  btn.textContent = !all.length ? 'שלח לוואטסאפ'
+    : missing ? `✍️ חסר טקסט ב-${missing} ${missing === 1 ? 'תמונה' : 'תמונות'}`
+    : list.some(p => !p.sent) ? `שלח לוואטסאפ (${list.length})` : `שלח שוב הכל (${list.length})`;
+}
+
+/* ---------- טקסט מתחת לתמונה: יוצרים גרסה סופית = צילום + פס לבן עם הטקסט ---------- */
+const capTimers = new Map();
+function scheduleCaption(p){
+  clearTimeout(capTimers.get(p.id));
+  capTimers.set(p.id, setTimeout(() => flushCaption(p), 500));
+}
+async function flushCaption(p){
+  clearTimeout(capTimers.get(p.id)); capTimers.delete(p.id);
+  await dbPut(p);
+  await ensureFinal(p);
+}
+async function ensureFinal(p){
+  const cap = capOf(p);
+  if (!cap) { if (p.finalBlob) { p.finalBlob = null; p.finalCaption = null; await dbPut(p); } return false; }
+  if (finalReady(p)) return true;
+  if (p.composing) return p.composing;
+  p.composing = (async () => {
+    try {
+      const want = cap;
+      const blob = await composeFinal(p.blob, want);
+      if (capOf(p) === want) { p.finalBlob = blob; p.finalCaption = want; await dbPut(p); render(); pumpUploads(); }
+    } catch (e) { /* נבנה שוב בפעם הבאה */ }
+    finally { p.composing = null; }
+    return finalReady(p) || (capOf(p) ? ensureFinal(p) : false);
+  })();
+  return p.composing;
+}
+
+function loadImage(blob){
+  return new Promise((res, rej) => {
+    const u = URL.createObjectURL(blob), im = new Image();
+    im.onload = () => { URL.revokeObjectURL(u); res(im); };
+    im.onerror = e => { URL.revokeObjectURL(u); rej(e); };
+    im.src = u;
+  });
+}
+
+function wrapLines(ctx, text, maxW){
+  const out = [];
+  for (const para of text.split(/\n/)) {
+    let line = '';
+    for (const word of para.split(/\s+/).filter(Boolean)) {
+      const t = line ? line + ' ' + word : word;
+      if (ctx.measureText(t).width <= maxW) { line = t; continue; }
+      if (line) out.push(line);
+      if (ctx.measureText(word).width <= maxW) { line = word; continue; }
+      let chunk = '';                                  // מילה ארוכה מדי – חותכים לפי אותיות
+      for (const ch of word) { if (ctx.measureText(chunk + ch).width > maxW) { out.push(chunk); chunk = ch; } else chunk += ch; }
+      line = chunk;
+    }
+    if (line) out.push(line);
+  }
+  return out.length ? out : [''];
+}
+
+async function composeFinal(photoBlob, caption){
+  const im = await loadImage(photoBlob);
+  const w = im.naturalWidth, h = im.naturalHeight;
+  const s = Math.min(w, h) / 1080;
+  const fontPx = Math.round(46 * s), lineH = Math.round(fontPx * 1.35), pad = Math.round(30 * s);
+  const meas = document.createElement('canvas').getContext('2d');
+  meas.font = `bold ${fontPx}px system-ui,-apple-system,"Segoe UI",Arial,sans-serif`;
+  const lines = wrapLines(meas, caption, w - 2 * pad).slice(0, 6);
+  const strip = pad * 2 + lineH * lines.length;
+  const c = document.createElement('canvas');
+  c.dir = 'rtl';
+  c.width = w; c.height = h + strip;
+  const ctx = c.getContext('2d');
+  ctx.drawImage(im, 0, 0);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, h, w, strip);
+  ctx.fillStyle = '#0c3a6e';
+  ctx.fillRect(0, h, w, Math.max(2, Math.round(4 * s)));
+  ctx.fillStyle = '#111';
+  ctx.font = meas.font;
+  ctx.direction = 'rtl';
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'middle';
+  lines.forEach((ln, i) => ctx.fillText(ln, w - pad, h + pad + lineH * i + lineH / 2));
+  const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', CONFIG.JPEG_Q));
+  if (!blob) throw new Error('no blob');
+  return blob;
 }
 
 function toast(msg, ms = 2600){
@@ -495,20 +619,30 @@ function blobToBase64(blob){
   });
 }
 
-async function uploadOne(p){
+async function uploadOne(p, kind){
   try {
-    const image = await blobToBase64(p.blob);
+    const isFinal = kind === 'final';
+    const image = await blobToBase64(isFinal ? p.finalBlob : p.blob);
     const ctrl = new AbortController();
     const to = setTimeout(() => ctrl.abort(), 60000);
-    const r = await fetch(CONFIG.SERVER_URL, {
-      method: 'POST',
-      body: JSON.stringify({ key: CONFIG.KEY, id: p.id, capturedAt: p.capturedAt, verified: p.verified, image }),
-      signal: ctrl.signal,
-    });
+    const body = { key: CONFIG.KEY, id: p.id, capturedAt: p.capturedAt, verified: p.verified, image };
+    if (isFinal) { body.kind = 'final'; body.caption = p.finalCaption; }
+    const r = await fetch(CONFIG.SERVER_URL, { method: 'POST', body: JSON.stringify(body), signal: ctrl.signal });
     clearTimeout(to);
     const j = await r.json();
     return !!(j && j.ok);
   } catch (e) { return false; }
+}
+
+async function purgeIfDone(p){
+  if (p.removed && archived(p)) {
+    await dbDel(p.id);
+    if (p.url) URL.revokeObjectURL(p.url);
+    if (p.fUrl) URL.revokeObjectURL(p.fUrl);
+    photos = photos.filter(x => x !== p);
+    return true;
+  }
+  return false;
 }
 
 async function pumpUploads(){
@@ -518,17 +652,15 @@ async function pumpUploads(){
   let failed = false;
   try {
     for (;;) {
-      const p = photos.filter(x => !x.uploaded).sort((a, b) => a.capturedAt - b.capturedAt)[0];
+      const byTime = (a, b) => a.capturedAt - b.capturedAt;
+      // קודם הצילום המקורי (מיד אחרי הצילום), אחר כך הגרסה הסופית עם הטקסט
+      let p = photos.filter(x => !x.uploaded).sort(byTime)[0], kind = 'original';
+      if (!p) { p = photos.filter(x => x.uploaded && x.finalBlob && x.finalCaption && x.finalUploaded !== x.finalCaption).sort(byTime)[0]; kind = 'final'; }
       if (!p) break;
-      if (!(await uploadOne(p))) { failed = true; break; }
-      p.uploaded = true;
-      if (p.removed) {
-        await dbDel(p.id);
-        if (p.url) URL.revokeObjectURL(p.url);
-        photos = photos.filter(x => x !== p);
-      } else {
-        await dbPut(p);
-      }
+      const cap = p.finalCaption;
+      if (!(await uploadOne(p, kind))) { failed = true; break; }
+      if (kind === 'original') p.uploaded = true; else p.finalUploaded = cap;
+      if (!(await purgeIfDone(p))) await dbPut(p);
       render();
     }
   } finally {
@@ -540,13 +672,7 @@ async function pumpUploads(){
 /* ===================== מחיקה / ניקוי ===================== */
 async function removePhoto(p){
   p.removed = true;
-  if (p.uploaded) {
-    await dbDel(p.id);
-    if (p.url) URL.revokeObjectURL(p.url);
-    photos = photos.filter(x => x !== p);
-  } else {
-    await dbPut(p);   // תימחק אוטומטית אחרי שתישמר בארכיון
-  }
+  if (!(await purgeIfDone(p))) await dbPut(p);   // אם עוד לא נשמרה בארכיון – תימחק אוטומטית אחרי השמירה
   render();
 }
 
@@ -562,7 +688,7 @@ $('btnClear').onclick = async () => {
 let viewing = null;
 function openViewer(p){
   viewing = p;
-  $('vImg').src = thumbURL(p);
+  $('vImg').src = viewURL(p);
   const f = fmt(p.capturedAt);
   $('vInfo').textContent = `${f.time} · ${p.uploaded ? 'נשמר בארכיון' : 'ממתין לשמירה'}`;
   $('viewer').hidden = false;
@@ -577,11 +703,25 @@ $('vDel').onclick = async () => {
 
 /* ===================== שליחה לוואטסאפ ===================== */
 $('btnSend').onclick = async () => {
-  const all = visible();
-  const unsent = all.filter(p => !p.sent);
-  const list = unsent.length ? unsent : all;
+  const list = sendList();
   if (!list.length) return;
-  const files = list.map(p => new File([p.blob], fileNameOf(p), { type: 'image/jpeg' }));
+  // חובה טקסט לכל תמונה
+  const missing = list.filter(p => !capOf(p));
+  if (missing.length) {
+    for (const p of missing) cards.get(p.id)?.querySelector('.cap').classList.add('missing');
+    const first = cards.get(missing[missing.length - 1].id);
+    first?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    setTimeout(() => first?.querySelector('.cap').focus(), 350);
+    toast(`צריך לכתוב טקסט מתחת לכל תמונה (חסר ב-${missing.length})`);
+    return;
+  }
+  if (!list.every(finalReady)) {                       // נדיר: הטקסט עוד בעיבוד
+    toast('מכין את התמונות…');
+    await Promise.all(list.map(ensureFinal));
+    if (!list.every(finalReady)) { toast('לא הצלחתי להכין את התמונות, נסה שוב'); return; }
+    toast('מוכן – לחץ שוב על "שלח"'); return;
+  }
+  const files = list.map(p => new File([p.finalBlob], fileNameOf(p), { type: 'image/jpeg' }));
 
   if (navigator.canShare && navigator.canShare({ files })) {
     try {
@@ -737,6 +877,7 @@ if ('serviceWorker' in navigator) {
   photos = photos.filter(p => !(p.removed && p.uploaded));
   render();
   tick();
+  for (const p of photos) if (capOf(p) && !finalReady(p)) ensureFinal(p);
   await syncTime();
   pumpUploads();
 })();
