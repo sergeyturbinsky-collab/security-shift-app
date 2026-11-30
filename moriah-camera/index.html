@@ -181,7 +181,7 @@
   <div class="g-card"><h2>פרוייקט מוריה</h2></div>
   <div class="g-card g-main">
     <h3>📲 קודם מתקינים את האפליקציה</h3>
-    <p>השימוש מ<span id="gDev">הטלפון</span> הוא רק דרך האפליקציה <b>"פרוייקט מוריה"</b> המותקנת במסך הבית.</p>
+    <p id="gateIntro"></p>
     <div id="gateBody"></div>
     <p id="gateMsg" class="g-err" hidden></p>
     <p class="g-priv">🔒 המערכת לא אוספת פרטים אישיים או מיקום</p>
@@ -851,17 +851,17 @@ const isIOS = () => /iphone|ipad|ipod/i.test(UA) || isIPad();
 const isAndroid = () => /android/i.test(UA);
 const isInAppBrowser = () => /; wv\)|FBAN|FBAV|Instagram|Line\/|WhatsApp|Telegram/i.test(UA);
 const iosNotSafari = () => /CriOS|FxiOS|EdgiOS|OPiOS|GSA\/|FBAN|FBAV|Instagram|WhatsApp/i.test(UA);
-const INSTALLED_KEY = 'moriah_app_installed';
-const appInstalledFlag = () => { try { return !!localStorage.getItem(INSTALLED_KEY); } catch (e) { return false; } };
-const setInstalledFlag = () => { try { localStorage.setItem(INSTALLED_KEY, String(Date.now())); } catch (e) {} };
-const IG = { bip: null, waited: false, timer: null, msg: null };
+const IG = { bip: null, waited: false, timer: null, msg: null, installedNow: false };
 
-function needsGate(){
-  if (isStandalone()) return false;
-  const ios = isIOS(), android = !ios && isAndroid();
-  if (!ios && !android) return false;            // מחשב – בלי שינוי
-  if (android && appInstalledFlag()) return false;
-  return true;
+// הדרך היחידה להשתמש: לפתוח מהאייקון המותקן (מצב standalone). כל פתיחה מדפדפן — בטלפון
+// או במחשב — מציגה רק את מסך ההתקנה, בלי אף כפתור "דילוג".
+function needsGate(){ return !isStandalone(); }
+
+function deviceWord(){ return isIPad() ? 'האייפד' : isIOS() ? 'האייפון' : isAndroid() ? 'הטלפון' : 'המחשב'; }
+function gateIntroText(){
+  return (!isIOS() && !isAndroid())
+    ? 'השימוש במחשב הוא רק דרך האפליקציה <b>"פרוייקט מוריה"</b> המותקנת. פותחים אותה מרשימת האפליקציות, לא מהדפדפן.'
+    : `השימוש מ${deviceWord()} הוא רק דרך האפליקציה <b>"פרוייקט מוריה"</b> המותקנת במסך הבית.`;
 }
 
 function iosInstallHtml(){
@@ -882,25 +882,36 @@ function iosInstallHtml(){
 
 function androidInstallBody(){
   if (!IG.bip && !IG.waited && !IG.timer) IG.timer = setTimeout(() => { IG.waited = true; renderGate(); }, 2500);
+  if (IG.installedNow) return '<p>✓ האפליקציה הותקנה.<br>פתח אותה מהאייקון <b>"פרוייקט מוריה"</b> במסך הבית — רק משם היא עובדת.</p>';
   if (isInAppBrowser()) return `<p>הקישור נפתח בתוך אפליקציה (וואטסאפ / פייסבוק וכו'), ומשם אי אפשר להתקין.</p>
-    <ol><li>לוחצים על <b>⋮</b> (שלוש הנקודות) למעלה</li><li>בוחרים <b>"פתח בכרום"</b> / <b>"פתיחה בדפדפן"</b></li><li>שם מופיע לחצן ההתקנה</li></ol>
+    <ol><li>לוחצים על <b>⋮</b> (שלוש הנקודות) למעלה</li><li>בוחרים <b>"פתח בכרום"</b> / <b>"פתיחה בדפדפן"</b></li><li>שם ממשיכים בהתקנה</li></ol>
     <button class="g-btn sec" data-g="copy">📋 העתקת הקישור</button>`;
-  if (IG.bip) return `<p>כדי להשתמש באפליקציה מהטלפון צריך להתקין אותה. זה לוקח כמה שניות, והאייקון <b>"פרוייקט מוריה"</b> יופיע במסך הבית.</p>
+  if (IG.bip) return `<p>כדי להשתמש צריך להתקין את האפליקציה. לוחצים על הכפתור, מאשרים, ואז פותחים את <b>"פרוייקט מוריה"</b> מהאייקון במסך הבית.</p>
     <button class="g-btn big" data-g="install">📲 התקנת האפליקציה</button>
     <p class="g-muted" style="margin-top:8px">כשהטלפון שואל — לבחור <b>"התקנה"</b>.</p>`;
   if (!IG.waited) return '<p class="g-muted">בודק את הטלפון...</p>';
-  return `<p>כדי להשתמש באפליקציה מהטלפון צריך להוסיף אותה למסך הבית:</p>
-    <ol><li>לוחצים על <b>⋮</b> (שלוש הנקודות) למעלה בכרום</li><li>בוחרים <b>"התקנת אפליקציה"</b> או <b>"הוספה למסך הבית"</b></li><li>לוחצים <b>"התקנה"</b> / <b>"הוספה"</b></li></ol>
-    <p class="g-muted">האפליקציה כבר מותקנת? אפשר לפתוח אותה מהאייקון "פרוייקט מוריה" במסך הבית, או ללחוץ כאן:</p>
-    <button class="g-btn" data-g="done">✅ התקנתי — המשך</button>`;
+  // כרום לא מציע התקנה אוטומטית (למשל כבר מותקנת, או דפדפן שאינו כרום)
+  return `<p><b>אם כבר התקנת:</b> פתח את האפליקציה מהאייקון <b>"פרוייקט מוריה"</b> במסך הבית. רק משם היא עובדת.</p>
+    <p><b>אם עדיין לא:</b> לוחצים על <b>⋮</b> בכרום, בוחרים <b>"התקנת אפליקציה"</b> / <b>"הוספה למסך הבית"</b>, ואז פותחים מהאייקון.</p>`;
+}
+
+function desktopInstallBody(){
+  if (!IG.bip && !IG.waited && !IG.timer) IG.timer = setTimeout(() => { IG.waited = true; renderGate(); }, 2500);
+  if (IG.installedNow) return '<p>✓ האפליקציה הותקנה.<br>פתח את <b>"פרוייקט מוריה"</b> מרשימת האפליקציות של המחשב — רק משם היא עובדת.</p>';
+  if (IG.bip) return `<p>כדי להשתמש במחשב צריך להתקין את האפליקציה. לוחצים על הכפתור, מאשרים, והיא נפתחת בחלון נפרד.</p>
+    <button class="g-btn big" data-g="install">🖥️ התקנת האפליקציה</button>`;
+  if (!IG.waited) return '<p class="g-muted">בודק...</p>';
+  return `<p>האפליקציה עובדת רק כשהיא מותקנת. פותחים את הקישור ב-<b>Chrome</b> או <b>Edge</b>, לוחצים על סמל ההתקנה בשורת הכתובת (⊕ / מסך עם חץ), ואז פותחים אותה מרשימת האפליקציות.</p>
+    <p class="g-muted">אם כבר התקנת — פתח אותה מרשימת האפליקציות של המחשב, לא מהדפדפן.</p>`;
 }
 
 function renderGate(){
   const g = $('gate');
   if (!needsGate()) { g.classList.remove('on'); return; }
   if (!$('cam').hidden) closeCamera(false);
-  $('gDev').textContent = isIPad() ? 'האייפד' : 'הטלפון';
-  $('gateBody').innerHTML = isIOS() ? iosInstallHtml() : androidInstallBody();
+  if (!$('capScreen').hidden) hideCapScreen();
+  $('gateIntro').innerHTML = gateIntroText();
+  $('gateBody').innerHTML = isIOS() ? iosInstallHtml() : isAndroid() ? androidInstallBody() : desktopInstallBody();
   $('gateMsg').hidden = !IG.msg; $('gateMsg').textContent = IG.msg || '';
   g.classList.add('on');
 }
@@ -911,8 +922,8 @@ async function installApp(){
   try {
     e.prompt();
     const r = await e.userChoice;
-    if (r && r.outcome === 'accepted') { setInstalledFlag(); IG.bip = null; }
-    else IG.msg = 'ההתקנה בוטלה — כדי להמשיך צריך ללחוץ שוב ולבחור "התקנה".';
+    if (r && r.outcome === 'accepted') { IG.installedNow = true; IG.bip = null; }
+    else IG.msg = 'ההתקנה בוטלה — כדי להמשיך חייבים להתקין את האפליקציה.';
   } catch (x) { IG.bip = null; IG.waited = true; }
   renderGate();
 }
@@ -931,11 +942,10 @@ $('gate').addEventListener('click', e => {
   const b = e.target.closest('[data-g]'); if (!b) return;
   const a = b.dataset.g;
   if (a === 'install') installApp();
-  else if (a === 'done') { setInstalledFlag(); renderGate(); }
   else if (a === 'copy') copyLink();
 });
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); IG.bip = e; renderGate(); });
-window.addEventListener('appinstalled', () => { setInstalledFlag(); IG.bip = null; renderGate(); });
+window.addEventListener('appinstalled', () => { IG.installedNow = true; IG.bip = null; renderGate(); });
 matchMedia('(display-mode: standalone)').addEventListener?.('change', renderGate);
 
 if ('serviceWorker' in navigator) {
