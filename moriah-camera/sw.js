@@ -1,6 +1,6 @@
 // חותמת זמן מוריה – Service Worker
 // מאפשר לאפליקציה להיפתח גם בלי אינטרנט, ומביא גרסה חדשה אוטומטית כשיש חיבור.
-const VERSION = 'v6';
+const VERSION = 'v8';
 const CACHE = 'moriah-' + VERSION;
 const SHELL = ['./', './index.html', './manifest.webmanifest',
   './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
