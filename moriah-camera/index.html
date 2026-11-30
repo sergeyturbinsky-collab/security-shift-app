@@ -6,12 +6,12 @@
 <meta name="theme-color" content="#0b3d91">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="חותמת זמן">
+<meta name="apple-mobile-web-app-title" content="פרוייקט מוריה">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<title>חותמת זמן מוריה</title>
+<title>פרוייקט מוריה</title>
 <style>
   :root{
     --blue:#0b3d91; --blue2:#1565c0; --light:#e8f1fd; --green:#1fa855; --green-d:#148a43;
@@ -81,34 +81,35 @@
     padding:10px 18px;border-radius:12px;font-size:15px;z-index:90;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90%;text-align:center}
   #toast.on{opacity:1}
 
-  /* התקנה למסך הבית */
-  #install{display:none;margin:12px 16px 0;background:#fff;border:2px solid var(--blue2);border-radius:16px;padding:14px;
-    box-shadow:0 2px 10px rgba(11,61,145,.15);position:relative}
-  #install h2{margin:0 0 6px;font-size:17px;color:var(--blue)}
-  #install p{margin:0;font-size:15px;line-height:1.6}
-  #installBtn{margin-top:10px;width:100%;border:0;border-radius:12px;background:var(--blue2);color:#fff;font-size:17px;font-weight:700;padding:13px;cursor:pointer}
-  #installX{position:absolute;top:6px;left:8px;border:0;background:none;font-size:20px;color:var(--muted);cursor:pointer}
-  .kbd{display:inline-block;background:var(--light);border-radius:6px;padding:0 6px;font-weight:700}
+  /* מסך חובה: התקנה כאפליקציה */
+  #gate{position:fixed;inset:0;z-index:100;display:none;flex-direction:column;align-items:center;justify-content:center;
+    text-align:center;padding:calc(env(safe-area-inset-top) + 24px) 24px calc(env(safe-area-inset-bottom) + 24px);overflow:auto;
+    background:linear-gradient(160deg,var(--blue),var(--blue2));color:#fff}
+  #gate.on{display:flex}
+  #gate img{width:96px;height:96px;border-radius:22px;box-shadow:0 6px 20px rgba(0,0,0,.3);margin-bottom:16px}
+  #gate h2{margin:0 0 8px;font-size:24px}
+  #gate .sub{margin:0 0 18px;font-size:16px;opacity:.92;line-height:1.6;max-width:420px}
+  #gateBtn{width:100%;max-width:420px;border:0;border-radius:14px;background:#fff;color:var(--blue);font-size:19px;font-weight:800;
+    padding:16px;margin-bottom:14px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+  #gateSteps{background:rgba(255,255,255,.13);border-radius:16px;padding:16px;font-size:16px;line-height:1.9;max-width:420px;width:100%;text-align:right}
+  .kbd{display:inline-block;background:rgba(255,255,255,.24);border-radius:6px;padding:0 7px;font-weight:700}
+  #gate .privacy{font-size:13px;opacity:.85;margin:18px 0 0;max-width:420px;line-height:1.5}
+  .privacy-main{text-align:center;color:var(--muted);font-size:13px;line-height:1.5;margin:22px 8px 0}
 </style>
 </head>
 <body>
 <header>
-  <h1>חותמת זמן מוריה</h1>
+  <h1>פרוייקט מוריה</h1>
   <span class="chip"><span id="clockDot" class="dot"></span><span id="clockLabel">מסנכרן שעה…</span> <span id="clockTime"></span></span>
 </header>
 <div id="banner"></div>
-<div id="install">
-  <button id="installX" aria-label="סגור">✕</button>
-  <h2>📲 התקן את האפליקציה</h2>
-  <p id="installText"></p>
-  <button id="installBtn" hidden>התקן במסך הבית</button>
-</div>
 
 <main>
   <button id="btnCamera" class="big">📷 צלם</button>
   <div class="info"><span id="countInfo"></span><span id="uploadInfo"></span></div>
   <div id="grid"></div>
   <div id="empty">עדיין אין תמונות. לחץ "צלם" כשאתה מגיע לנקודה.</div>
+  <p class="privacy-main">🔒 האפליקציה לא אוספת פרטים אישיים ולא מיקום. נשמרות רק התמונות ושעת הצילום.</p>
 </main>
 
 <footer>
@@ -142,6 +143,15 @@
   </div>
 </div>
 
+<div id="gate">
+  <img src="icon-192.png" alt="">
+  <h2>פרוייקט מוריה</h2>
+  <p class="sub">כדי להשתמש צריך להתקין את האפליקציה במסך הבית.<br>ההתקנה חד-פעמית ולוקחת כמה שניות.</p>
+  <button id="gateBtn" hidden>📲 התקן את האפליקציה</button>
+  <div id="gateSteps"></div>
+  <p class="privacy">🔒 האפליקציה לא אוספת פרטים אישיים ולא מיקום. נשמרות רק התמונות ושעת הצילום.</p>
+</div>
+
 <div id="toast"></div>
 
 <script>
@@ -150,7 +160,7 @@
 const CONFIG = {
   SERVER_URL: 'https://script.google.com/macros/s/AKfycbx63HM7TZUNzEJiuBx8mRyPOYhwP3vfdyYdPBa3mCvHCGNojjc7Le5_Kdj5uSSy1uHo/exec',                       // כתובת ה-Web App של Google Apps Script
   KEY: 'zmw9qGQRB5aP_BENn9EhP3es',      // חייב להיות זהה ל-SECRET_KEY בסקריפט
-  APP_NAME: 'חותמת זמן מוריה',
+  APP_NAME: 'פרוייקט מוריה',
   TZ: 'Asia/Jerusalem',
   MAX_SIDE: 1920,
   JPEG_Q: 0.85,
@@ -338,6 +348,7 @@ function rid(){
 let stream = null, facing = 'environment', busy = false;
 
 async function openCamera(){
+  if (!isStandalone()) return renderGate();
   $('cam').hidden = false;
   $('camError').hidden = true;
   history.pushState({ cam: 1 }, '');
@@ -430,16 +441,14 @@ function drawStamp(ctx, w, h, t){
     ctx.shadowBlur = 0;
   }
 
-  // ---- למטה מימין: שעה, יום ותאריך, סטטוס אימות ----
+  // ---- למטה מימין: שעה, יום ותאריך ----
   const lines = [
     { text: f.time, font: font(84, true), dir: 'ltr', color: '#fff', gap: 80 },
     { text: `${f.weekday} ${f.date}`, font: font(42), dir: 'rtl', color: '#fff', gap: 56 },
-    { text: t.verified ? '✓ זמן מאומת מול שרת' : '⚠ שעון טלפון – לא מאומת', font: font(30),
-      dir: 'rtl', color: t.verified ? '#6dff9e' : '#ffcc4d', gap: 46 },
   ];
   // בלי רקע: טקסט עם קו מתאר כהה וצל, כדי שיהיה קריא גם על רקע בהיר
   const x = w - pad;
-  let y = h - pad - (80 + 56 + 46) * s - 6 * s;
+  let y = h - pad - (80 + 56) * s + 4 * s;
   ctx.textAlign = 'right';
   ctx.lineJoin = 'round';
   for (const l of lines) {
@@ -601,49 +610,45 @@ $('shutter').onclick = capture;
 $('camFlip').onclick = () => { facing = facing === 'environment' ? 'user' : 'environment'; startStream(); };
 $('lastThumb').onclick = () => { const l = visible(); if (l.length) openViewer(l[l.length - 1]); };
 
-/* ===================== התקנה כאפליקציה ===================== */
-const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+/* ===================== חובה להתקין כאפליקציה ===================== */
+// בדפדפן רגיל האפליקציה חסומה ומוצג רק מסך התקנה. עובדת רק כשנפתחת מהאייקון במסך הבית.
+const isStandalone = () => ['standalone', 'fullscreen', 'minimal-ui']
+  .some(m => matchMedia(`(display-mode: ${m})`).matches) || navigator.standalone === true;
 const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-let installEvt = null;
+const isInAppBrowser = /FBAN|FBAV|Instagram|WhatsApp|Line\/|; wv\)/i.test(navigator.userAgent);
+let installEvt = null, installedNow = false;
 
-function showInstall(html, withButton){
-  if (isStandalone() || sessionStorage.getItem('installHidden')) return;
-  $('installText').innerHTML = html;
-  $('installBtn').hidden = !withButton;
-  $('install').style.display = 'block';
+function gateSteps(){
+  if (installedNow) return '✓ האפליקציה הותקנה.<br>סגור את הדפדפן ופתח את <b>פרוייקט מוריה</b> מהאייקון במסך הבית.';
+  if (isInAppBrowser) return 'הקישור נפתח בתוך אפליקציה אחרת (כמו וואטסאפ).<br>לחץ על <span class="kbd">⋮</span> או <span class="kbd">•••</span> ובחר <span class="kbd">פתח בדפדפן</span>' +
+    (isIOS ? ' (Safari)' : ' (Chrome)') + ', ואז התקן משם.';
+  if (isIOS) return '1. לחץ על כפתור השיתוף <span class="kbd">⬆︎</span> בתחתית Safari<br>2. בחר <span class="kbd">הוספה למסך הבית</span><br>3. לחץ <span class="kbd">הוסף</span> ופתח מהאייקון';
+  if (installEvt) return 'לחץ על הכפתור ואשר את ההתקנה.<br>אחר כך פתח את האפליקציה מהאייקון במסך הבית.';
+  return '1. לחץ על תפריט הדפדפן <span class="kbd">⋮</span><br>2. בחר <span class="kbd">התקנת אפליקציה</span> או <span class="kbd">הוספה למסך הבית</span><br>3. פתח מהאייקון במסך הבית<br><br>כבר התקנת? פתח מהאייקון במסך הבית.';
 }
-function hideInstall(){ $('install').style.display = 'none'; }
-
-window.addEventListener('beforeinstallprompt', e => {     // אנדרואיד (Chrome, Samsung, Edge)
+function renderGate(){
+  const g = $('gate');
+  if (isStandalone()) { g.classList.remove('on'); return; }
+  if (!$('cam').hidden) closeCamera(false);
+  g.classList.add('on');
+  $('gateBtn').hidden = !installEvt || installedNow;
+  $('gateSteps').innerHTML = gateSteps();
+}
+window.addEventListener('beforeinstallprompt', e => {     // אנדרואיד / מחשב (Chrome, Samsung, Edge)
   e.preventDefault();
   installEvt = e;
-  showInstall('התקן פעם אחת – והאפליקציה תופיע במסך הבית ותיפתח מסך מלא, כמו כל אפליקציה.', true);
+  renderGate();
 });
-$('installBtn').onclick = async () => {
+$('gateBtn').onclick = async () => {
   if (!installEvt) return;
   installEvt.prompt();
   const r = await installEvt.userChoice.catch(() => null);
   installEvt = null;
-  if (r && r.outcome === 'accepted') hideInstall();
+  if (r && r.outcome === 'accepted') installedNow = true;
+  renderGate();
 };
-window.addEventListener('appinstalled', () => { hideInstall(); toast('האפליקציה הותקנה במסך הבית ✓'); });
-$('installX').onclick = () => { sessionStorage.setItem('installHidden', '1'); hideInstall(); };
-
-function setupInstallHints(){
-  if (isStandalone()) return;
-  if (isIOS) {
-    showInstall('באייפון: לחץ על כפתור השיתוף <span class="kbd">⬆︎</span> בתחתית Safari, ואז <span class="kbd">הוספה למסך הבית</span>.<br>' +
-      'לא רואה את הכפתור? פתח את הקישור ב-Safari.', false);
-  } else {
-    // אם הדפדפן לא הציע התקנה אוטומטית תוך כמה שניות – הוראות ידניות
-    setTimeout(() => {
-      if (!installEvt && !isStandalone()) {
-        showInstall('לחץ על תפריט הדפדפן <span class="kbd">⋮</span> ובחר <span class="kbd">התקנת אפליקציה</span> או <span class="kbd">הוספה למסך הבית</span>.<br>' +
-          'אם פתחת מתוך וואטסאפ – פתח קודם ב-Chrome.', false);
-      }
-    }, 4000);
-  }
-}
+window.addEventListener('appinstalled', () => { installedNow = true; installEvt = null; renderGate(); });
+matchMedia('(display-mode: standalone)').addEventListener?.('change', renderGate);
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
@@ -657,7 +662,7 @@ if ('serviceWorker' in navigator) {
     b.style.display = 'block';
   }
   updateClockUI();
-  setupInstallHints();
+  renderGate();
   await openDB();
   photos = ((await dbAll()) || []).filter(p => p && p.blob);
   // תמונות שהוסרו וכבר נשמרו – לנקות
