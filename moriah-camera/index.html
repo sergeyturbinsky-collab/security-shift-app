@@ -76,6 +76,18 @@
 
   /* צפייה בתמונה */
   #viewer{position:fixed;inset:0;background:#000;z-index:60;display:flex;flex-direction:column}
+  /* מסך הכיתוב – נפתח מיד אחרי כל צילום */
+  #capScreen{position:fixed;inset:0;z-index:65;background:#000;display:flex;flex-direction:column;height:100dvh}
+  #csImg{flex:1;min-height:0;width:100%;object-fit:contain}
+  .cs-bar{background:#fff;padding:12px 14px calc(env(safe-area-inset-bottom) + 12px);border-radius:16px 16px 0 0}
+  .cs-title{font-weight:800;margin-bottom:8px;color:var(--blue);font-size:16px}
+  #csInput{width:100%;border:2px solid #c9d3e0;border-radius:12px;padding:11px 12px;font-size:17px;font-family:inherit;
+    direction:rtl;resize:none;color:var(--text)}
+  #csInput:focus{border-color:var(--blue2);outline:none}
+  .cs-btns{display:flex;gap:10px;margin-top:10px}
+  #csSave{flex:1;border:0;border-radius:12px;background:var(--green);color:#fff;font-size:18px;font-weight:800;padding:14px;cursor:pointer}
+  #csSave:disabled{background:#a9cbb6}
+  #csRetake{border:1px solid #c9d3e0;background:#fff;color:var(--text);border-radius:12px;padding:0 14px;font-size:16px;font-weight:700;cursor:pointer}
   #viewer img{flex:1;min-height:0;width:100%;object-fit:contain}
   .vbar{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 16px calc(env(safe-area-inset-bottom) + 14px);color:#fff;font-size:14px}
   .vbar button{border:0;border-radius:12px;padding:12px 16px;font-size:15px;cursor:pointer}
@@ -142,6 +154,18 @@
   </div>
   <div id="flash"></div>
   <div id="camError" hidden></div>
+</div>
+
+<div id="capScreen" hidden>
+  <img id="csImg" alt="">
+  <div class="cs-bar">
+    <div class="cs-title">✍️ מה רואים בתמונה?</div>
+    <textarea id="csInput" rows="2" maxlength="150" placeholder="כתוב כאן (חובה)"></textarea>
+    <div class="cs-btns">
+      <button id="csSave" disabled>✓ שמור</button>
+      <button id="csRetake">📷 צלם מחדש</button>
+    </div>
+  </div>
 </div>
 
 <div id="viewer" hidden>
@@ -316,14 +340,18 @@ const dbDel = id => dbReq('readwrite', s => s.delete(id));
 // blob = הצילום עם החותמת. finalBlob = הצילום + פס טקסט מתחת (זה מה שנשלח לוואטסאפ ונשמר ב-Drive).
 // removed = הוסרה מהרשימה בטלפון. נשארת עד שנשמרת בארכיון ואז נמחקת מהטלפון.
 let photos = [];
-const visible = () => photos.filter(p => !p.removed).sort((a, b) => a.capturedAt - b.capturedAt);
+const visible = () => photos.filter(p => !p.removed && !p.draft).sort((a, b) => a.capturedAt - b.capturedAt);
 const thumbURL = p => p.url || (p.url = URL.createObjectURL(p.blob));
 const viewURL = p => {
   if (!p.finalBlob) return thumbURL(p);
   if (p.fUrlFor !== p.finalBlob) { if (p.fUrl) URL.revokeObjectURL(p.fUrl); p.fUrl = URL.createObjectURL(p.finalBlob); p.fUrlFor = p.finalBlob; }
   return p.fUrl;
 };
-const fileNameOf = p => { const f = fmt(p.capturedAt); return `${f.iso}_${f.fileTime}.jpg`; };
+const fileNameOf = p => {            // כמו ב-Drive: "30.11.2026 16-58-47 - שער ראשי תקין.jpg"
+  const f = fmt(p.capturedAt);
+  const c = (p.caption || '').replace(/[\\/:*?"<>|\r\n\t]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
+  return `${f.date.replace(/\//g, '.')} ${f.fileTime}${c ? ' - ' + c : ''}.jpg`;
+};
 const capOf = p => (p.caption || '').trim();
 const finalReady = p => !!(capOf(p) && p.finalBlob && p.finalCaption === capOf(p));
 const archived = p => p.uploaded && (!p.finalCaption || p.finalUploaded === p.finalCaption);
@@ -359,7 +387,7 @@ function render(){
   }
   $('empty').hidden = list.length > 0;
   $('countInfo').textContent = list.length ? `${list.length} תמונות` : '';
-  const pending = photos.filter(p => !archived(p)).length;
+  const pending = photos.filter(p => !p.draft && !archived(p)).length;
   $('uploadInfo').textContent = !CONFIG.SERVER_URL ? '' :
     pending ? `⏳ ${pending} ממתינות לשמירה בארכיון` : (photos.length ? '☁✓ הכל נשמר בארכיון' : '');
   updateSendBtn();
@@ -510,20 +538,74 @@ async function startStream(){
 function camErr(html){ $('camError').innerHTML = html; $('camError').hidden = false; }
 function stopStream(){
   if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+  try { $('video').srcObject = null; } catch (e) {}
 }
 function closeCamera(fromPop){
   stopStream();
   $('cam').hidden = true;
-  if (!fromPop && history.state && history.state.cam) history.back();
+  if (!fromPop && history.state && history.state.cam) { skipPop++; history.back(); }
 }
+let skipPop = 0;
 window.addEventListener('popstate', () => {
+  if (skipPop) { skipPop--; return; }
   if (!$('viewer').hidden) { $('viewer').hidden = true; return; }
+  if (!$('capScreen').hidden) { retakePhoto(true); return; }   // "חזרה" במסך הכיתוב = צלם מחדש
   if (!$('cam').hidden) closeCamera(true);
 });
 
+/* ===================== מסך הכיתוב אחרי הצילום ===================== */
+// התמונה נשמרת כ"טיוטה" (draft) – לא עולה לארכיון ולא מופיעה ברשימה עד שלוחצים "שמור".
+// "צלם מחדש" מוחק את הטיוטה וחוזר למצלמה.
+let capPhoto = null;
+function openCapScreen(p){
+  capPhoto = p;
+  $('csImg').src = thumbURL(p);
+  $('csInput').value = p.caption || '';
+  $('csSave').disabled = !capOf(p);
+  $('capScreen').hidden = false;
+  history.pushState({ cap: 1 }, '');
+  setTimeout(() => $('csInput').focus(), 200);
+}
+function hideCapScreen(){ $('capScreen').hidden = true; $('csInput').blur(); capPhoto = null; }
+
+$('csInput').addEventListener('input', () => {
+  if (capPhoto) capPhoto.caption = $('csInput').value;
+  $('csSave').disabled = !$('csInput').value.trim();
+});
+$('csInput').addEventListener('blur', () => { if (capPhoto) dbPut(capPhoto); });
+
+$('csSave').onclick = async () => {
+  const p = capPhoto;
+  if (!p || !capOf(p)) return;
+  p.caption = $('csInput').value;
+  p.draft = false;
+  await dbPut(p);
+  const camOpen = !$('cam').hidden;
+  hideCapScreen();
+  if (camOpen) { stopStream(); $('cam').hidden = true; }
+  skipPop++; history.go(camOpen ? -2 : -1);
+  render();
+  pumpUploads();          // הצילום המקורי עולה לארכיון
+  ensureFinal(p);         // וגם הגרסה עם הטקסט
+  toast('נשמר ✓');
+};
+
+async function retakePhoto(fromPop){
+  const p = capPhoto;
+  hideCapScreen();
+  if (!fromPop) { skipPop++; history.back(); }
+  if (p) {
+    await dbDel(p.id);
+    if (p.url) URL.revokeObjectURL(p.url);
+    photos = photos.filter(x => x !== p);
+  }
+  if ($('cam').hidden) openCamera();
+}
+$('csRetake').onclick = () => retakePhoto(false);
+
 async function capture(){
   const v = $('video');
-  if (busy || !v.videoWidth) return;
+  if (busy || !stream || !v.videoWidth) return;
   busy = true; $('shutter').disabled = true;
   const t = nowInfo();                       // רגע הלחיצה
   try {
@@ -538,14 +620,13 @@ async function capture(){
     drawStamp(ctx, w, h, t);
     const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', CONFIG.JPEG_Q));
     if (!blob) throw new Error('no blob');
-    const p = { id: rid(), capturedAt: t.ms, verified: t.verified, blob, uploaded: false, sent: false, removed: false };
+    const p = { id: rid(), capturedAt: t.ms, verified: t.verified, blob, uploaded: false, sent: false, removed: false, draft: true };
     photos.push(p);
     await dbPut(p);
     const fl = $('flash'); fl.style.transition = 'none'; fl.style.opacity = .85;
     requestAnimationFrame(() => { fl.style.transition = 'opacity .3s'; fl.style.opacity = 0; });
     if (navigator.vibrate) navigator.vibrate(40);
-    render();
-    pumpUploads();
+    openCapScreen(p);
   } catch (e) {
     toast('הצילום נכשל, נסה שוב');
   } finally {
@@ -626,7 +707,7 @@ async function uploadOne(p, kind){
     const ctrl = new AbortController();
     const to = setTimeout(() => ctrl.abort(), 60000);
     const body = { key: CONFIG.KEY, id: p.id, capturedAt: p.capturedAt, verified: p.verified, image };
-    if (isFinal) { body.kind = 'final'; body.caption = p.finalCaption; }
+    if (isFinal) { body.kind = 'final'; body.caption = p.finalCaption; } else body.caption = capOf(p);
     const r = await fetch(CONFIG.SERVER_URL, { method: 'POST', body: JSON.stringify(body), signal: ctrl.signal });
     clearTimeout(to);
     const j = await r.json();
@@ -654,8 +735,8 @@ async function pumpUploads(){
     for (;;) {
       const byTime = (a, b) => a.capturedAt - b.capturedAt;
       // קודם הצילום המקורי (מיד אחרי הצילום), אחר כך הגרסה הסופית עם הטקסט
-      let p = photos.filter(x => !x.uploaded).sort(byTime)[0], kind = 'original';
-      if (!p) { p = photos.filter(x => x.uploaded && x.finalBlob && x.finalCaption && x.finalUploaded !== x.finalCaption).sort(byTime)[0]; kind = 'final'; }
+      let p = photos.filter(x => !x.uploaded && !x.draft).sort(byTime)[0], kind = 'original';
+      if (!p) { p = photos.filter(x => x.uploaded && x.finalBlob && x.finalCaption && x.finalCaption === capOf(x) && x.finalUploaded !== x.finalCaption).sort(byTime)[0]; kind = 'final'; }
       if (!p) break;
       const cap = p.finalCaption;
       if (!(await uploadOne(p, kind))) { failed = true; break; }
@@ -872,12 +953,17 @@ if ('serviceWorker' in navigator) {
   renderGate();
   await openDB();
   photos = ((await dbAll()) || []).filter(p => p && p.blob);
-  // תמונות שהוסרו וכבר נשמרו – לנקות
-  for (const p of photos.filter(p => p.removed && p.uploaded)) await dbDel(p.id);
-  photos = photos.filter(p => !(p.removed && p.uploaded));
+  // תמונות שהוסרו וכבר נשמרו בארכיון – לנקות
+  for (const p of photos.filter(p => p.removed && archived(p))) await dbDel(p.id);
+  photos = photos.filter(p => !(p.removed && archived(p)));
+  // טיוטה שנשארה (האפליקציה נסגרה במסך הכיתוב) – פותחים אותה שוב; טיוטות ישנות יותר נמחקות
+  const drafts = photos.filter(p => p.draft).sort((a, b) => b.capturedAt - a.capturedAt);
+  for (const d of drafts.slice(1)) await dbDel(d.id);
+  photos = photos.filter(p => !p.draft || p === drafts[0]);
   render();
+  if (drafts[0] && !needsGate()) openCapScreen(drafts[0]);
   tick();
-  for (const p of photos) if (capOf(p) && !finalReady(p)) ensureFinal(p);
+  for (const p of photos) if (!p.draft && capOf(p) && !finalReady(p)) ensureFinal(p);
   await syncTime();
   pumpUploads();
 })();
